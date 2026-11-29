@@ -254,7 +254,7 @@ export function reviewerPrompt(input: {
     "NOT a contradiction (advice, or nothing): wording slightly stronger but compatible with the profile; an omitted caveat or detail (summarising isn't claiming); a faithful paraphrase; organisation (order, emphasis, section, length); language, spelling or untranslated fragments (code checks translation); coverage of the opening (it is in coverage).",
     "Doubt test: if someone who only knows the profile would read the sentence and say “that's not true”, it is a contradiction; if they'd say “true, but I'd put it differently”, it is advice.",
     `- Write the advice in ${input.feedbackLanguage}; the requirements stay as the opening wrote them and quotes stay as the resume has them.`,
-    "- bullet format: advice also names each bullet (experience or project) that is off the format below (action, then impact, then how), saying what it lacks, only by rewording what the profile states.",
+    "- bullet format: advice also names each bullet (experience or project) that is off the format below (action, then impact or result, then how), saying what it lacks, only by rewording what the profile states.",
     bulletFormatRule,
     "- advice: what an editor can do to cover better what the profile already states, only by reordering and rewording (at most 8). Never suggest covering a gap, adding a fact, or claiming what the profile doesn't state.",
     `Estimated length: ${input.pages} pages (at most ${input.maxPages}).`,

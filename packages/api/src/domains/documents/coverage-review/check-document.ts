@@ -18,7 +18,7 @@ import {
 } from "../schemas/generation-settings";
 import type { LineOrigin, OutputLanguage } from "../schemas/document";
 import { looksWrittenIn } from "../translation/untranslated";
-import { checkBulletShape } from "../writing/bullet-format";
+import { checkBulletShape, unsupportedClaims } from "../writing/bullet-format";
 import type { ExperienceEntry, ResumeContent } from "../schemas/resume-content";
 
 /**
@@ -56,8 +56,10 @@ export const coverageFindingCodes = [
   // A cover letter has more paragraphs than the settings allow.
   "paragraphs",
   // A resume or LinkedIn bullet that is off the product's bullet format in
-  // a way code can tell (a bare list of technologies, too long, or opening
-  // with “Responsible for” or a noun). Ignorable, never blocking.
+  // a way code can tell (a bare list of technologies, too long, opening
+  // with “I”, “Responsible for” or a noun, or claiming a benefit such as
+  // productivity that the lines it cites don't name). Ignorable, never
+  // blocking.
   "bulletShape",
   // A field code prints (an employer, a title, a degree, the city) left in
   // the profile's language in a document of another language. "Add
@@ -427,22 +429,42 @@ export function checkDocument(input: {
     ...untranslatedFields({ content, context, language: input.language })
   );
 
+  // What a bullet rests on: the profile lines and instructions it cites.
+  const textById = new Map([
+    ...context.evidence.map((row) => [row.id, row.text] as const),
+    ...context.instructions.map((row) => [row.id, row.text] as const),
+  ]);
+  // A line that rests on nothing is already “not in your profile”: its
+  // claims go unchecked.
+  const citedTexts = (origin: LineOrigin) =>
+    tracesToProfile(origin, context)
+      ? [
+          ...("evidenceIds" in origin ? origin.evidenceIds : []),
+          ...("instructionIds" in origin ? origin.instructionIds : []),
+        ].flatMap((id) => textById.get(id) ?? [])
+      : null;
+
+  const language = input.language ?? "en-US";
   for (const section of content.sections) {
     if (section.kind !== "experience" && section.kind !== "projects") continue;
     for (const entry of section.entries) {
       const positionId = "positionId" in entry ? entry.positionId : null;
       for (const bullet of entry.lines) {
-        const problems = checkBulletShape(
-          bullet.text,
-          input.language ?? "en-US"
-        );
+        const support = citedTexts(bullet.origin);
+        const problems = checkBulletShape(bullet.text, language, support);
         if (!problems.length) continue;
+        const claims = support
+          ? unsupportedClaims(bullet.text, language, support)
+          : [];
         findings.push({
           code: "bulletShape",
           lineId: bullet.id,
           positionId,
           text: bullet.text,
-          params: { problems: problems.join(",") },
+          params: {
+            problems: problems.join(","),
+            ...(claims.length ? { claims: claims.join(", ") } : {}),
+          },
         });
       }
     }

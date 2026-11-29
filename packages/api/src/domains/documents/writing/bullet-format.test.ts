@@ -8,7 +8,11 @@ import {
 } from "../generation/resume-prompts";
 import { linkedinPrompt } from "../linkedin/linkedin-prompts";
 import { defaultGenerationSettings } from "../schemas/generation-settings";
-import { bulletFormatRule, checkBulletShape } from "./bullet-format";
+import {
+  bulletFormatRule,
+  checkBulletShape,
+  unsupportedClaims,
+} from "./bullet-format";
 
 describe("checkBulletShape", () => {
   it("accepts well-shaped bullets in both languages", () => {
@@ -26,19 +30,12 @@ describe("checkBulletShape", () => {
     ).toEqual([]);
   });
 
-  it("accepts the owner's example bullets", () => {
+  it("accepts the bullet format's examples", () => {
     const examples = [
-      "Implemented an end-to-end timeseries telemetry ingestion system capable of processing highly concurrent real-time requests from multiple vendors, delivering results in under 3 seconds using AWS Lambda, API Gateway, SQS, DynamoDB, and feature flags via Flagsmith.",
-      "Built database interaction layers leveraging Sequelize ORM and automated infrastructure deployment with Terraform, ensuring scalable, maintainable, and reproducible environments.",
-      "Architected and delivered two E2E data ingestion pipelines handling telemetry from 8M+ system devices on both daily and monthly schedules, enabling reliable downstream processing for analytics and reporting. Used BullMQ to build a QMS to improve delivery time.",
-      "Developed backfill strategies to synchronize historical datasets from APIs with strict 7-day data retrieval limits, achieving ingestion of up to 3 years of data in under 12 hours while adhering to vendor rate limits.",
-      "Implemented GCP Cloud Functions to feed vendor-specific DAG pipelines, removing obsolete writes to unused legacy tables, resulting in cloud cost reductions and improved operational efficiency.",
-      "Delivered infrastructure-as-code solutions in Terraform and application logic in Node.js and TypeScript to standardize deployments and streamline cross-cloud workflows.",
-      "Onboarded and mentored new engineers in AWS and GCP data ingestion pipelines, providing documentation, technical sessions, and system walkthroughs to accelerate team ramp-up and reduce knowledge gaps.",
-      "Developed a significant API route adhering to RESTful API standards. This route facilitates the creation of generic datasets based on data categories provided by sellers, along with internal system attributes that categorically sell the data, allowing the possibility of data selling to 900.000 users.",
-      "Implemented custom data payload cron jobs to meet the requirements of global companies, accelerating product delivery to high-demand customers. Executed scripts through AWS EC2 instances with pre-defined AWS AMI images, and integrated with Jenkins for efficient CI/CD.",
-      "Created an internal reporting system to address the issue on routine daily/weekly activities of the Product/Partner Success team. This system efficiently extracts data from AWS S3 using Apache Spark, combining it with data from PostgreSQL tables and results on spreadsheets with data visualization optimizing their decisions on the next steps.",
-      "Successfully managed the migration of legacy system data to a new format, adhering to predefined data rules and formats. Accomplished the transfer using Scala, Scala Cats, Apache Spark, AWS EC2, and AWS S3.",
+      "Reduced average processing time from 15 minutes to 3 minutes by redesigning the processing architecture using Node.js, TypeScript, and AWS.",
+      "Replaced paper-based sales forms with a mobile application that allowed salespeople to complete transactions directly in the app, using React Native and native integrations.",
+      "Consolidated five React and React Native applications into a shared monorepo, standardizing dependencies, tooling, and shared packages with PNPM Workspaces.",
+      "Built a reporting engine enabling customizable dashboards to be exported as PDFs or delivered through emails, on demand or on a schedule, using React Email, Playwright, and SVG charts.",
     ];
     for (const example of examples)
       expect(checkBulletShape(example, "en-US")).toEqual([]);
@@ -72,6 +69,46 @@ describe("checkBulletShape", () => {
     expect(
       checkBulletShape("Desenvolvimento da API de cobrança.", "pt-BR")
     ).toContain("opening");
+    expect(checkBulletShape("I built the billing API.", "en-US")).toContain(
+      "opening"
+    );
+    expect(
+      checkBulletShape("Eu construí a API de cobrança.", "pt-BR")
+    ).toContain("opening");
+  });
+
+  it("flags a benefit the lines it rests on don't name", () => {
+    expect(
+      checkBulletShape(
+        "Migrated the CI to GitHub Actions, increasing team productivity.",
+        "en-US",
+        ["Migrated the CI to GitHub Actions."]
+      )
+    ).toEqual(["unsupportedClaim"]);
+    expect(
+      unsupportedClaims(
+        "Moved the jobs to Cloud Functions, resulting in cloud cost reductions and improved operational efficiency.",
+        "en-US",
+        ["Moved the jobs to Cloud Functions."]
+      )
+    ).toEqual(["improved operational efficiency", "cost reductions"]);
+    expect(
+      unsupportedClaims(
+        "Criei testes de integração, reduzindo os bugs em produção, com Jest.",
+        "pt-BR",
+        []
+      )
+    ).toEqual(["reduzindo os bugs"]);
+  });
+
+  it("accepts a benefit the lines it rests on name", () => {
+    expect(
+      checkBulletShape(
+        "Moved the jobs to Cloud Functions, cutting cloud costs by 20%.",
+        "en-US",
+        ["Moved the jobs to Cloud Functions; cloud costs fell 20% [measured]."]
+      )
+    ).toEqual([]);
   });
 });
 

@@ -316,6 +316,15 @@ function findingText(
               defaultMessage: "it doesn't open with an action verb",
             })
           : null,
+        problems.includes("unsupportedClaim")
+          ? t.formatMessage(
+              {
+                defaultMessage:
+                  "it claims “{claims}”, which the profile lines it rests on don't show",
+              },
+              { claims: str("claims") }
+            )
+          : null,
       ].filter(Boolean);
       return t.formatMessage(
         {

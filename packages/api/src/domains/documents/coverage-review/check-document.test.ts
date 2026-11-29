@@ -717,4 +717,27 @@ describe("the coverage review's code checks", () => {
       }),
     ]);
   });
+
+  it("warns on a benefit the bullet's cited lines don't name", () => {
+    // Both cite E1, which names costs and not productivity.
+    const content = resume([
+      entry(P1, [
+        {
+          id: "p",
+          text: "Moved deploys to Kubernetes, increasing productivity.",
+        },
+        { id: "c", text: "Moved deploys to Kubernetes, cutting costs." },
+      ]),
+    ]);
+    expect(check(content)).toEqual([
+      expect.objectContaining({
+        code: "bulletShape",
+        lineId: "p",
+        params: {
+          problems: "unsupportedClaim",
+          claims: "increasing productivity",
+        },
+      }),
+    ]);
+  });
 });

@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 
 import type { AiFunding } from "@repo/api/domains/ai/ai-funding";
+import { AiKeysService } from "@repo/api/domains/ai/ai-keys-service";
 import { decideFunding } from "@repo/api/domains/credits/credit-funding";
 import {
   assertFits,
@@ -69,7 +70,11 @@ export class TasksService {
     > = triggerClient,
     private readonly hasRunFailed: (runId: string) => Promise<boolean> = (
       runId
-    ) => triggerClient.hasRunFailed(runId)
+    ) => triggerClient.hasRunFailed(runId),
+    private readonly keys: Pick<
+      AiKeysService,
+      "recheckIfUnusable"
+    > = new AiKeysService(db)
   ) {}
 
   /**
@@ -86,6 +91,8 @@ export class TasksService {
     if (cap <= 0) return;
     const now = new Date();
     const scope = scopeOf(input.type);
+    // Outside the transaction: it may call the provider.
+    await this.keys.recheckIfUnusable(input.userId);
     await this.db
       .transaction(async (tx) => {
         await ensureMonthlyCredits(tx, input.userId, now);
@@ -156,6 +163,8 @@ export class TasksService {
     subjectId?: string;
     hints?: CapHints;
   }): Promise<Task> {
+    // Outside the transaction: it may call the provider.
+    await this.keys.recheckIfUnusable(input.userId);
     const now = new Date();
     return this.db
       .transaction(async (tx) => {

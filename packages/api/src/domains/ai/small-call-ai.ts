@@ -4,6 +4,7 @@ import type { DbClient } from "@repo/api/tools/db-client";
 
 import { createAiClient } from "./ai-client";
 import { resolveAiFunding } from "./ai-funding";
+import { AiKeysService } from "./ai-keys-service";
 
 /**
  * An AI client for a small call made outside a task, with no credit spent
@@ -13,8 +14,10 @@ import { resolveAiFunding } from "./ai-funding";
 export async function smallCallAi(
   db: DbClient,
   userId: string,
-  cipher: UserCipher
+  cipher: UserCipher,
+  keys: Pick<AiKeysService, "recheckIfUnusable"> = new AiKeysService(db)
 ) {
+  await keys.recheckIfUnusable(userId);
   const funding = await decideFunding(db, {
     userId,
     cap: 0,

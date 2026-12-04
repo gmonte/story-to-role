@@ -5,6 +5,7 @@ import {
   Coins,
   Package,
   ReceiptText,
+  RefreshCw,
   Unlock,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +26,8 @@ import {
 import { SidebarMenuButton } from "@repo/web/components/ui/sidebar";
 import { Skeleton } from "@repo/web/components/ui/skeleton";
 
+import { useRecheckKey } from "~/domains/billing/hooks/use-recheck-key";
+
 import { useCredits } from "../hooks/use-credits";
 import { useUsageStatement } from "../hooks/use-usage-statement";
 
@@ -35,6 +38,7 @@ import { useUsageStatement } from "../hooks/use-usage-statement";
 export function CreditMeter() {
   const t = useTranslation();
   const { data } = useCredits();
+  const recheckKey = useRecheckKey();
   // The statement loads with the button, not when the menu opens.
   useUsageStatement();
   // Its row, held while the balance loads, so the footer doesn't shift.
@@ -221,6 +225,15 @@ export function CreditMeter() {
           </div>
         </div>
         <UsageLine />
+        {data.key && data.key.status !== "active" && (
+          <DropdownMenuItem
+            disabled={recheckKey.isPending}
+            onSelect={() => recheckKey.mutate({})}
+          >
+            <RefreshCw />
+            {t.formatMessage({ defaultMessage: "Check my key again" })}
+          </DropdownMenuItem>
+        )}
         {data.storedLocked > 0 && (
           <DropdownMenuItem asChild>
             <Link

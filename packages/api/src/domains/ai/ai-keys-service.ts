@@ -75,9 +75,28 @@ export class AiKeysService {
 
   /** Checks a saved key again (its credit renewed, say) and records it. */
   async recheck(userId: string) {
-    const repository = new AiKeysRepository(this.db);
-    const row = await repository.findByUserId(userId);
+    const row = await new AiKeysRepository(this.db).findByUserId(userId);
     if (!row) throw new TRPCError({ code: "NOT_FOUND" });
+    return this.recheckRow(row);
+  }
+
+  /**
+   * Before AI runs: a key marked unusable is checked again, so credit
+   * added since puts it back to work without the user asking. A working
+   * key isn't checked, and a check that can't reach the provider leaves
+   * the mark as it was.
+   */
+  async recheckIfUnusable(userId: string) {
+    const row = await new AiKeysRepository(this.db).findByUserId(userId);
+    if (!row || row.status === "active") return;
+    const { kind } = await currentPlan(this.db, userId, new Date());
+    if (!planUsesKey(kind)) return;
+    await this.recheckRow(row).catch(() => undefined);
+  }
+
+  private async recheckRow(row: { userId: string; encryptedKey: string }) {
+    const { userId } = row;
+    const repository = new AiKeysRepository(this.db);
     const cipher = await getUserCipher(this.db, userId);
     const status = await this.check(cipher.decrypt(row.encryptedKey));
     await repository.setStatus(userId, status, new Date());

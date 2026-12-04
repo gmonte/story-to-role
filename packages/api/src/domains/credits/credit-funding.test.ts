@@ -43,7 +43,7 @@ async function setup() {
   const fake = fakeProviderPackage({});
   const keys = new AiKeysService(db, () => fake.providerPackage);
   const credits = new CreditsService(db);
-  const tasks = new TasksService(db, fakeTrigger());
+  const tasks = new TasksService(db, fakeTrigger(), undefined, keys);
   const courtesy = (monthlyCredits: number) =>
     credits.grantCourtesy({
       adminUserId: owner.id,
@@ -133,6 +133,68 @@ describe("own keys and funding", () => {
     });
     expect((await ctx.keys.get(ctx.user.id))?.status).toBe("out_of_credit");
     expect(await ctx.keys.recheck(ctx.user.id)).toEqual({ status: "active" });
+  });
+
+  it("checks a key marked unusable again before AI runs, and uses it once it works", async () => {
+    const ctx = await setup();
+    await ctx.courtesy(50);
+    ctx.fake.validateKey.mockRejectedValueOnce(
+      new KeyUnusableError("out_of_credit")
+    );
+    await ctx.keys.save({ userId: ctx.user.id, apiKey });
+
+    const { task } = await ctx.tasks.start({
+      userId: ctx.user.id,
+      type: "analyze_opening",
+    });
+
+    expect(await ctx.funding(task.id)).toBe("key");
+    expect((await ctx.keys.get(ctx.user.id))?.status).toBe("active");
+  });
+
+  it("keeps a key still without credit marked, and the task on credits", async () => {
+    const ctx = await setup();
+    await ctx.courtesy(50);
+    ctx.fake.validateKey.mockRejectedValue(
+      new KeyUnusableError("out_of_credit")
+    );
+    await ctx.keys.save({ userId: ctx.user.id, apiKey });
+
+    const { task } = await ctx.tasks.start({
+      userId: ctx.user.id,
+      type: "analyze_opening",
+    });
+
+    expect(await ctx.funding(task.id)).toBe("credits");
+    expect((await ctx.keys.get(ctx.user.id))?.status).toBe("out_of_credit");
+  });
+
+  it("keeps the marked key when checking it again fails to reach the provider", async () => {
+    const ctx = await setup();
+    await ctx.courtesy(50);
+    ctx.fake.validateKey.mockRejectedValueOnce(
+      new KeyUnusableError("out_of_credit")
+    );
+    await ctx.keys.save({ userId: ctx.user.id, apiKey });
+    ctx.fake.validateKey.mockRejectedValueOnce(new Error("network down"));
+
+    const { task } = await ctx.tasks.start({
+      userId: ctx.user.id,
+      type: "analyze_opening",
+    });
+
+    expect(await ctx.funding(task.id)).toBe("credits");
+    expect((await ctx.keys.get(ctx.user.id))?.status).toBe("out_of_credit");
+  });
+
+  it("doesn't check a working key again before AI runs", async () => {
+    const ctx = await setup();
+    await ctx.courtesy(50);
+    await ctx.keys.save({ userId: ctx.user.id, apiKey });
+
+    await ctx.tasks.start({ userId: ctx.user.id, type: "analyze_opening" });
+
+    expect(ctx.fake.validateKey).toHaveBeenCalledTimes(1);
   });
 
   it("funds a courtesy user's tasks with their key first, reserving nothing", async () => {
@@ -294,6 +356,10 @@ describe("own keys and funding", () => {
       ctx.user.id,
       "out_of_credit",
       new Date()
+    );
+    // Still without credit when checked again.
+    ctx.fake.validateKey.mockRejectedValue(
+      new KeyUnusableError("out_of_credit")
     );
 
     await expect(

@@ -15,6 +15,8 @@ import { cn } from "@repo/web/lib/utils";
 
 import { useTRPC } from "~/tools/trpc/client";
 
+import { useRecheckKey } from "../hooks/use-recheck-key";
+
 /**
  * The user's own key on the own-key subscription or the courtesy plan
  * (billing spec, "Plans and AI funding"). Saved only once a minimal call
@@ -63,17 +65,7 @@ export function OwnKeySection({ canRemove }: { canRemove: boolean }) {
       onError: keyError,
     })
   );
-  const recheck = useMutation(
-    trpc.aiKeys.recheck.mutationOptions({
-      onSuccess: async ({ status }) => {
-        await refresh();
-        if (status === "active") {
-          toast.success(t.formatMessage({ defaultMessage: "Your key works." }));
-        }
-      },
-      onError: keyError,
-    })
-  );
+  const recheck = useRecheckKey();
   const remove = useMutation(
     trpc.aiKeys.remove.mutationOptions({
       onSuccess: refresh,

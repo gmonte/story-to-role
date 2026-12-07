@@ -37,6 +37,7 @@ import type {
   PrimaryAction,
 } from "../utils/opening-journey";
 import { OpeningLinkSection } from "./opening-link-section";
+import { OpeningRecruiterSection } from "./opening-recruiter-section";
 import { DescriptionEditor } from "./description-editor";
 import { FitColumn, pendingGaps } from "./fit-check-panel";
 import { OpeningPhoneBar } from "./opening-phone-bar";
@@ -245,7 +246,13 @@ export function ApplicationColumn({ openingId }: { openingId: string }) {
       </h2>
       <ApplicationTracker openingId={openingId} />
       {opening.data && (
-        <OpeningLinkSection openingId={openingId} opening={opening.data} />
+        <>
+          <OpeningLinkSection openingId={openingId} opening={opening.data} />
+          <OpeningRecruiterSection
+            openingId={openingId}
+            opening={opening.data}
+          />
+        </>
       )}
       {versions.length > 0 && (
         <section className="flex flex-col gap-1.5 border-t pt-3">

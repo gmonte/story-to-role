@@ -54,6 +54,10 @@ export const openingsTable = createTable(
     descriptionReadAt: d.timestamp({ withTimezone: true }),
     encryptedNotes: d.text(),
     encryptedSourceUrl: d.text(),
+    // The recruiter the user talks to: a name, a profile link or both.
+    // Never reaches a prompt.
+    encryptedRecruiterName: d.text(),
+    encryptedRecruiterUrl: d.text(),
     // Why it was refused (not a job posting, unreadable link…), no content.
     rejectionReason: d.text().$type<OpeningRejectionReason>(),
     // Detected from the description: preselects the output language.

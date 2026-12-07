@@ -344,6 +344,8 @@ export class OpeningsService {
         description: open(cipher, row.encryptedDescription),
         notes: open(cipher, row.encryptedNotes),
         sourceUrl: open(cipher, row.encryptedSourceUrl),
+        recruiterName: open(cipher, row.encryptedRecruiterName),
+        recruiterUrl: open(cipher, row.encryptedRecruiterUrl),
         progress:
           row.status === "processing"
             ? await new TasksRepository(tx).latestProgress(
@@ -649,6 +651,32 @@ export class OpeningsService {
                 : null,
             }
           : {}),
+      });
+    });
+  }
+
+  /** The recruiter: a name, a profile link or both; null clears each. */
+  async updateRecruiter(input: {
+    userId: string;
+    openingId: string;
+    recruiterName: string | null;
+    recruiterUrl: string | null;
+  }) {
+    const profile = await this.requireProfile(input.userId);
+    await this.db.transaction(async (tx) => {
+      const openings = new OpeningsRepository(tx);
+      const row = await openings.findOpening({
+        profileId: profile.id,
+        openingId: input.openingId,
+      });
+      if (!row) throw notFound();
+      const cipher = await getUserCipher(tx, input.userId);
+      const name = input.recruiterName?.trim();
+      await openings.updateOpening(row.id, {
+        encryptedRecruiterName: name ? cipher.encrypt(name) : null,
+        encryptedRecruiterUrl: input.recruiterUrl
+          ? cipher.encrypt(input.recruiterUrl)
+          : null,
       });
     });
   }

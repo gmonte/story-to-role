@@ -300,6 +300,35 @@ export const openingsRouter = createTRPCRouter({
       return ok;
     }),
 
+  updateRecruiter: userProcedure
+    .meta(
+      openApiMeta(
+        "openings",
+        "PUT",
+        "/openings/by-id/{openingId}/recruiter",
+        "Sets an opening's recruiter: a name, a profile link or both"
+      )
+    )
+    .input(
+      z.object({
+        openingId: z.uuid(),
+        // Null (or blank) clears each.
+        recruiterName: z.string().trim().max(200).nullable(),
+        recruiterUrl: z
+          .url({ protocol: /^https?$/ })
+          .max(2000)
+          .nullable(),
+      })
+    )
+    .output(okSchema)
+    .mutation(async ({ ctx, input }) => {
+      await new OpeningsService(db).updateRecruiter({
+        userId: ctx.userId,
+        ...input,
+      });
+      return ok;
+    }),
+
   updateDescription: userProcedure
     .meta(
       openApiMeta(

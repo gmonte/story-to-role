@@ -244,16 +244,19 @@ export function ApplicationColumn({ openingId }: { openingId: string }) {
       <h2 className="font-medium">
         {t.formatMessage({ defaultMessage: "Application" })}
       </h2>
-      <ApplicationTracker openingId={openingId} />
-      {opening.data && (
-        <>
-          <OpeningLinkSection openingId={openingId} opening={opening.data} />
-          <OpeningRecruiterSection
-            openingId={openingId}
-            opening={opening.data}
-          />
-        </>
-      )}
+      {/* One list of sections, so only the last one drops its divider. */}
+      <div className="flex min-w-0 flex-col">
+        <ApplicationTracker openingId={openingId} />
+        {opening.data && (
+          <>
+            <OpeningLinkSection openingId={openingId} opening={opening.data} />
+            <OpeningRecruiterSection
+              openingId={openingId}
+              opening={opening.data}
+            />
+          </>
+        )}
+      </div>
       {versions.length > 0 && (
         <section className="flex flex-col gap-1.5 border-t pt-3">
           <h3 className="text-muted-foreground text-xs font-medium">

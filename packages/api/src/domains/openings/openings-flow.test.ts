@@ -901,6 +901,40 @@ describe("openings and fit check", () => {
     expect((await ctx.detail(openingId)).sourceUrl).toBeNull();
   });
 
+  it("keeps an optional recruiter per opening: a name, a link or both", async () => {
+    const ctx = await setup();
+    const openingId = await ctx.add();
+    expect(await ctx.detail(openingId)).toMatchObject({
+      recruiterName: null,
+      recruiterUrl: null,
+    });
+    await ctx.openings.updateRecruiter({
+      userId: ctx.user.id,
+      openingId,
+      recruiterName: "  Ana Souza ",
+      recruiterUrl: "https://www.linkedin.com/in/ana-souza",
+    });
+    expect(await ctx.detail(openingId)).toMatchObject({
+      recruiterName: "Ana Souza",
+      recruiterUrl: "https://www.linkedin.com/in/ana-souza",
+    });
+    // Only a link, then nothing: blank and null clear each.
+    await ctx.openings.updateRecruiter({
+      userId: ctx.user.id,
+      openingId,
+      recruiterName: " ",
+      recruiterUrl: "https://www.linkedin.com/in/ana-souza",
+    });
+    expect((await ctx.detail(openingId)).recruiterName).toBeNull();
+    await ctx.openings.updateRecruiter({
+      userId: ctx.user.id,
+      openingId,
+      recruiterName: null,
+      recruiterUrl: null,
+    });
+    expect((await ctx.detail(openingId)).recruiterUrl).toBeNull();
+  });
+
   it("keeps the opening and the gap answers when the check runs again", async () => {
     const ctx = await setup();
     const openingId = await ctx.add();

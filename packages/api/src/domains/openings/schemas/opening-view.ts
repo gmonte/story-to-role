@@ -74,6 +74,9 @@ export const openingDetailSchema = openingSummarySchema.extend({
   description: z.string().nullable(),
   notes: z.string().nullable(),
   sourceUrl: z.string().nullable(),
+  // The recruiter the user talks to: a name, a profile link or both.
+  recruiterName: z.string().nullable(),
+  recruiterUrl: z.string().nullable(),
   rejectionReason: openingRejectionReasonSchema.nullable(),
   // The last check broke: the fit check shown is the previous one.
   checkFailed: z.boolean(),

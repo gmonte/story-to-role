@@ -25,7 +25,7 @@ The method's columns, beyond company, title, link and status. The method's appli
 | Notes                       | Free text                                                                                                                                                                           |
 | Decline reason (the user's) | Why the user gave up, asked in a dialog when the status is set to Withdrawn (optional, editable later); it can become a rule in the job preferences document, which screening reads |
 
-There is no field for recruiter contacts. Notes and next steps are free text, where names, emails and phone numbers end up: they are encrypted with the user's key and never reach any prompt. Anything the AI reads of the tracker is its structured fields (source, resume sent, status, dates, decline reason).
+The opening has one optional **Recruiter** (in the application column, under the posting's link): a name, a profile link or both, encrypted with the user's key and never sent to any prompt. Other contacts go in notes and next steps, which are free text and follow the same rules (names, emails and phone numbers end up there). Anything the AI reads of the tracker is its structured fields (source, resume sent, status, dates, decline reason).
 
 ## Metrics
 

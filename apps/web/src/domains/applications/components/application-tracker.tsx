@@ -55,6 +55,7 @@ import {
  * its status, "Mark as applied" (recording what was sent), what was sent
  * and the next step; the details and the timeline stay folded
  * until asked for. The full tracker comes to the Application step later.
+ * Its sections render bare, into the caller's list of sections.
  */
 export function ApplicationTracker({ openingId }: { openingId: string }) {
   const trpc = useTRPC();
@@ -101,7 +102,7 @@ function NoApplicationYet({ openingId }: { openingId: string }) {
       status !== "in_preparation"
   );
   return (
-    <div className="flex min-w-0 flex-col">
+    <>
       <Section
         label={t.formatMessage({ defaultMessage: "Status" })}
         action={
@@ -157,7 +158,7 @@ function NoApplicationYet({ openingId }: { openingId: string }) {
           </Link>
         </Button>
       </Section>
-    </div>
+    </>
   );
 }
 
@@ -189,7 +190,7 @@ function TrackerBlock({
   );
 
   return (
-    <div className="flex min-w-0 flex-col">
+    <>
       <Section
         label={t.formatMessage({ defaultMessage: "Status" })}
         action={
@@ -259,7 +260,7 @@ function TrackerBlock({
       <NextStepSection key={`next-${detail.id}`} detail={detail} />
       <NotesSection key={`notes-${detail.id}`} detail={detail} />
       <TimelineSection detail={detail} />
-    </div>
+    </>
   );
 }
 

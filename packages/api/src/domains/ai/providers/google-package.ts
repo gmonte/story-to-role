@@ -40,11 +40,13 @@ export const googlePrices: Record<string, ModelPrice> = {
   "gemini-4-carbon": { input: 4, output: 20, cacheRead: 0.2 },
 };
 
-// The same per-role effort as the Anthropic package, in Gemini's levels.
+// Per-role effort in Gemini's levels. The maximum level stays at
+// Carbon's default, medium: at high it spent minutes and ~24k thinking
+// tokens on one resume-strategy call (owner's run, 2026-12-18).
 const thinkingLevelByRole = {
   classification: "low",
   writing: "medium",
-  maximum: "high",
+  maximum: "medium",
   research: "medium",
 } as const;
 

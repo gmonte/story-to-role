@@ -1,16 +1,18 @@
-import { createAnthropic } from "@ai-sdk/anthropic";
 import type { LanguageModel } from "ai";
 
-import { env } from "@repo/common/env/web.env";
 import type { DbClient } from "@repo/api/tools/db-client";
 import type { UserCipher } from "@repo/api/domains/encryption/user-cipher";
 
 import { AiKeysRepository } from "./ai-keys-repository";
-import { createAnthropicPackage } from "./providers/anthropic-package";
 import {
   KeyUnusableError,
   type ProviderPackage,
 } from "./providers/provider-package";
+import {
+  providerDefinition,
+  systemProvider,
+  type AiProvider,
+} from "./providers/providers";
 
 /** Who pays for a user's AI calls. */
 export type AiFunding = "credits" | "key";
@@ -23,11 +25,26 @@ export type ResolvedAiFunding = {
   languageModel: (modelId: string) => LanguageModel;
 };
 
+function onKey(
+  funding: AiFunding,
+  provider: AiProvider,
+  apiKey: string
+): ResolvedAiFunding {
+  const definition = providerDefinition(provider);
+  return {
+    funding,
+    providerPackage: definition.createPackage({ apiKey }),
+    languageModel: definition.createLanguageModel({ apiKey }),
+  };
+}
+
 /**
  * The provider package a task's calls run on, by the funding decided when
  * it started. Every call of the task, the topic gate included, follows the
  * same funding: a key-funded task never spends StoryToRole's key, and a
- * credit-funded one never the user's.
+ * credit-funded one never the user's. The provider follows the funding
+ * too (ADR 0015): StoryToRole's key runs on the user's system provider,
+ * the user's key on its own provider.
  */
 export async function resolveAiFunding(input: {
   db: DbClient;
@@ -36,14 +53,8 @@ export async function resolveAiFunding(input: {
   funding: AiFunding;
 }): Promise<ResolvedAiFunding> {
   if (input.funding === "credits") {
-    return {
-      funding: "credits",
-      providerPackage: createAnthropicPackage({
-        apiKey: env.ANTHROPIC_API_KEY,
-      }),
-      languageModel: (modelId) =>
-        createAnthropic({ apiKey: env.ANTHROPIC_API_KEY })(modelId),
-    };
+    const provider = await systemProvider(input.userId);
+    return onKey("credits", provider, providerDefinition(provider).systemKey());
   }
   const key = await new AiKeysRepository(input.db).findByUserId(input.userId);
   // Removed, or marked unusable by another task meanwhile: the task stops
@@ -51,10 +62,5 @@ export async function resolveAiFunding(input: {
   if (!key) throw new KeyUnusableError("refused");
   if (key.status !== "active") throw new KeyUnusableError(key.status);
   // Decrypted in memory for this task's calls only.
-  const apiKey = input.cipher.decrypt(key.encryptedKey);
-  return {
-    funding: "key",
-    providerPackage: createAnthropicPackage({ apiKey }),
-    languageModel: (modelId) => createAnthropic({ apiKey })(modelId),
-  };
+  return onKey("key", key.provider, input.cipher.decrypt(key.encryptedKey));
 }

@@ -48,6 +48,7 @@ export async function createTaskAi(input: {
     profileId: profile?.id,
     neverIncludeFilter,
     funding,
+    providerPackage,
     languageModel,
     ai: createAiClient({
       db: input.db,

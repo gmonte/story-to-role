@@ -9,6 +9,9 @@ import { AgentChatRepository } from "@repo/api/domains/agents/agent-chat-reposit
 import { AgentChatService } from "@repo/api/domains/agents/agent-chat-service";
 import { composeAgentMessage } from "@repo/api/domains/agents/agent-message";
 import { CareerService } from "@repo/api/domains/career/career-service";
+import { settleAgentTurn } from "@repo/api/domains/agents/agent-turn";
+import { aiUsageTable } from "@repo/api/domains/ai/db/ai-tables";
+import type { AiProvider } from "@repo/api/domains/ai/providers/providers";
 import { creditCap } from "@repo/api/domains/credits/credit-pricing";
 import { creditEntriesTable } from "@repo/api/domains/credits/db/credits-tables";
 import { finishTask } from "@repo/api/domains/tasks/run-task";
@@ -675,6 +678,64 @@ describe("the profile agent", () => {
     const { text } = await ctx.say("E na Gama também.", second.model);
     expect(text).toContain("créditos");
     expect(second.prompts).toHaveLength(0);
+  });
+
+  it("runs the gate and the reply on the package the funding resolved to", async () => {
+    const reserve = creditCap("generate_document", {});
+    const ctx = await setup({ credits: reserve + 3 });
+    // Another provider's package: nothing outside it may name a model.
+    gate = fakeProviderPackage(
+      { object: () => ({ verdict: "on_topic" }) },
+      {
+        provider: "other" as AiProvider,
+        models: {
+          classification: "other-small",
+          writing: "other-writer",
+          maximum: "other-top",
+          research: "other-writer",
+        },
+      }
+    );
+    const { model } = agentModel([], "Conte mais.");
+    const asked: string[] = [];
+    const { result, turn } = await runAgentTurn(
+      {
+        db: ctx.db,
+        misuse: { isCoolingDown: async () => false, recordBlocked: vi.fn() },
+        rateLimiter: { allow: async () => true },
+        streamText,
+        model: (modelId) => {
+          asked.push(modelId);
+          return model;
+        },
+        reportSuggestion: () => undefined,
+        reportReviewResolved: vi.fn(),
+      },
+      {
+        chatId: ctx.chatId,
+        messages: [{ role: "user", content: "Trabalhei na Beta." }],
+      }
+    );
+    await result.text;
+    expect(asked).toEqual(["other-writer"]);
+    if (!turn) throw new Error("The turn should be open");
+    await settleAgentTurn({
+      db: ctx.db,
+      turn,
+      purpose: "profile_agent",
+      usage: await result.usage,
+    });
+
+    const rows = await ctx.db
+      .select()
+      .from(aiUsageTable)
+      .where(eq(aiUsageTable.userId, ctx.user.id));
+    expect(
+      rows.map((row) => [row.purpose, row.provider, row.model]).sort()
+    ).toEqual([
+      ["profile_agent", "other", "other-writer"],
+      ["topic_gate", "other", "other-small"],
+    ]);
   });
 
   it("starts a new conversation: messages go, suggestions and draft stay", async () => {

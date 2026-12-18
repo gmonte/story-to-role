@@ -1,19 +1,13 @@
 import type { AiUsage } from "@repo/api/domains/ai/providers/provider-package";
+import { modelPrices } from "@repo/api/domains/ai/providers/providers";
 import type { TaskType } from "@repo/api/domains/tasks/schemas/task";
 
 import type { CreditScope } from "./schemas/credits";
 
-/** US$ per million tokens (billing spec, "Cost model"; Claude API prices). */
-const modelPrices: Record<
-  string,
-  { input: number; output: number; cacheRead: number }
-> = {
-  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2 },
-  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
-};
 // Unknown models are priced as the most expensive one: never undercharged.
-const fallbackPrice = modelPrices["claude-opus-5-5"];
+const fallbackPrice = Object.values(modelPrices).reduce((dearest, price) =>
+  price.output > dearest.output ? price : dearest
+);
 
 export const creditSettings = {
   // One credit is about US$0.01 of AI cost with a 1.5x safety margin.

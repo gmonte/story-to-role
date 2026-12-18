@@ -424,7 +424,7 @@ Google's Gemini as a second certified provider, chosen per account (ADR 0015, [a
 
 Acceptance:
 
-- [ ] With a fake second package registered in tests, a credit-funded chat turn and a task run entirely on it and record its provider and models in `ai_usage`.
+- [x] With a fake second package registered in tests, a credit-funded chat turn and a task run entirely on it and record its provider and models in `ai_usage`.
 
 ### G2: The Google package
 

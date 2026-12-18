@@ -10,6 +10,7 @@ import {
   type AiTextRequest,
   type AiTool,
   type AiUsage,
+  type ModelPrice,
   type ProviderPackage,
 } from "./provider-package";
 
@@ -21,9 +22,12 @@ const models: Record<AiRole, string> = {
   research: "claude-sonnet-5-5",
 };
 
-// The career chat's orchestrator streams through the AI SDK on the same
-// models.
-export { models as anthropicModels };
+/** US$ per million tokens (billing spec, "Cost model"; Claude API prices). */
+export const anthropicPrices: Record<string, ModelPrice> = {
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2 },
+  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
+};
 
 // How many times a paused server-side search turn is sent back.
 const maxSearchResumes = 3;

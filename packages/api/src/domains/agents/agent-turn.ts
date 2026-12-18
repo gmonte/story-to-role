@@ -11,8 +11,8 @@ import type { AiClient } from "@repo/api/domains/ai/ai-client";
 import type { AiFunding } from "@repo/api/domains/ai/ai-funding";
 import { AiUsageRepository } from "@repo/api/domains/ai/ai-usage-repository";
 import { createTaskAi } from "@repo/api/domains/ai/create-task-ai";
-import { anthropicModels } from "@repo/api/domains/ai/providers/anthropic-package";
 import { KeyUnusableError } from "@repo/api/domains/ai/providers/provider-package";
+import type { AiProvider } from "@repo/api/domains/ai/providers/providers";
 import { checkTopic, type ChatContext } from "@repo/api/domains/ai/topic-gate";
 import type { ProfileLanguage } from "@repo/api/domains/profile/truth/sections";
 import { finishTask } from "@repo/api/domains/tasks/run-task";
@@ -34,6 +34,7 @@ export type OpenTurn = {
   taskId: string;
   userId: string;
   funding: AiFunding;
+  provider: AiProvider;
   model: string;
 };
 
@@ -140,14 +141,22 @@ export async function guardAgentTurn(
     throw error;
   };
   try {
-    const { ai, funding, languageModel } = await createTaskAi({
+    const { ai, funding, providerPackage, languageModel } = await createTaskAi({
       db,
       userId,
       taskId: task.id,
       applyCommunicationRules: false,
     });
-    const modelId = anthropicModels.writing;
-    const turn: OpenTurn = { taskId: task.id, userId, funding, model: modelId };
+    // The agent writes on its package's writing model, whatever provider
+    // the funding resolved to.
+    const modelId = providerPackage.models.writing;
+    const turn: OpenTurn = {
+      taskId: task.id,
+      userId,
+      funding,
+      provider: providerPackage.provider,
+      model: modelId,
+    };
 
     if (await deps.misuse.isCoolingDown(userId)) return fixed("cooldown", turn);
     const verdict = await checkTopic({
@@ -210,7 +219,7 @@ export async function settleAgentTurn(input: {
         taskId: turn.taskId,
         purpose: input.purpose,
         funding: turn.funding,
-        provider: "anthropic",
+        provider: turn.provider,
         role: "writing",
         model: turn.model,
         inputTokens: input.usage.inputTokens ?? 0,

@@ -1,5 +1,7 @@
 import type { z } from "zod";
 
+import type { AiProvider } from "./providers";
+
 /**
  * The AI roles of the pipeline. A provider package maps each role to one of
  * its models; nothing else in the app names a model.
@@ -73,9 +75,12 @@ export type AiSearchRequest = AiTextRequest & { maxSearches: number };
 /** A page the search returned or the answer cited. */
 export type AiSource = { url: string; title: string };
 
+/** US$ per million tokens; cache writes cost 1.25x input. */
+export type ModelPrice = { input: number; output: number; cacheRead: number };
+
 /** A certified mapping of every AI role to one provider's models. */
 export type ProviderPackage = {
-  provider: "anthropic";
+  provider: AiProvider;
   models: Record<AiRole, string>;
   /**
    * A minimal call that proves the key works (a saved key is "validated

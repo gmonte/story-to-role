@@ -6,6 +6,8 @@ Draft. Decisions are recorded here as they close; open points are listed at the 
 
 StoryToRole handles the most personal professional data a person has. It keeps only what the product needs, for as long as it needs it, and nothing leaves its infrastructure that does not have to.
 
+What StoryToRole controls, it protects: encryption, retention, logs and deletion follow this spec. What it sends to an AI provider to do the work (the profile passages, the opening, the documents) is then processed under that provider's terms (Anthropic, Google), which the privacy notice names and links; StoryToRole picks providers whose paid API terms don't use the content to improve their products, and a user who brings their own key accepts their account's terms with that provider (ADR 0015).
+
 ## The profile and the agent's messages
 
 - The profile (`profile_truth`, see [profile-truth.md](./profile-truth.md)) is the user's own document: its draft, every published version, its suggestions and validation reports stay until the user deletes them or the account.

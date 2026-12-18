@@ -455,3 +455,12 @@ Acceptance:
 
 - [ ] A user with both keys switches the active key and the next task runs on the other provider.
 - [ ] With the active key out of credit and the other working, the stopped task finishes on the other key after confirmation, never by itself.
+
+## Methodology for smaller models (after Gemini)
+
+Not sliced yet. Why: on the Anthropic package a resume for the owner's own profile costs about US$2 in practice, far above the billing spec's estimate, and Gemini is integrated first to see, on real profiles, whether another provider follows the method at a lower cost. Then the method itself is made to need less of the model, so cheaper models (Anthropic's included) can do the writing:
+
+- Measure per package and per role, from `ai_usage` and the usage statement, what a resume, a cover letter and a fit check actually cost, and where the tokens go.
+- Move what the method decides into code: deterministic selection and ordering of passages, rules the linter and generation's checks enforce, templates for structure, so the model only writes sentences inside a frame it can't break.
+- Turn what stays in prompts into explicit, step-by-step instructions small models can follow, with examples, and split large calls into smaller ones.
+- Compare cheaper models per role (Haiku, Gemini Flash-Lite and Flash for writing) against the current ones on the same profiles, with the method's checks as the bar; a package changes only when the cheaper one passes.

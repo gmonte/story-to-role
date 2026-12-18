@@ -230,6 +230,13 @@ describe("the Google package", () => {
       )
     );
     expect(daily).toEqual(new KeyUnusableError("out_of_credit", "google"));
+    const prepaid = await outcome(
+      apiError(
+        402,
+        '{"error":{"code":402,"message":"Your prepayment credits are depleted.","status":"RESOURCE_EXHAUSTED"}}'
+      )
+    );
+    expect(prepaid).toEqual(new KeyUnusableError("out_of_credit", "google"));
     const perMinute = await outcome(
       apiError(
         429,

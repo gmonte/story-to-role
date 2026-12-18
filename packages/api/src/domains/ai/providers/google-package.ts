@@ -93,9 +93,12 @@ export function googleKeyError(caught: unknown) {
   ) {
     return new KeyUnusableError("refused", "google");
   }
+  // Prepaid credits run out with a 402 (Payment Required); a free tier's
+  // daily quota with a 429.
   if (
-    error.statusCode === 429 &&
-    /PerDay|per day|depleted|billing|prepay/i.test(body)
+    error.statusCode === 402 ||
+    (error.statusCode === 429 &&
+      /PerDay|per day|depleted|billing|prepay/i.test(body))
   ) {
     return new KeyUnusableError("out_of_credit", "google");
   }

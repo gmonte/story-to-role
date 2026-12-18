@@ -20,6 +20,18 @@ const reviewSchema = z.object({
     )
     .catch([]),
   inconsistencies: z.array(inconsistencySchema).catch([]),
+  // Bullets off the method's format (action, result, how), each with what
+  // it lacks: counted apart, so a round that fixes them can win over one
+  // with the same coverage.
+  bulletFormat: z
+    .array(
+      z.object({
+        quote: z.string(),
+        missing: z.array(z.enum(["action", "result", "how"])),
+        fix: z.string(),
+      })
+    )
+    .catch([]),
   advice: z.array(z.string()).catch([]),
 });
 export type Review = z.infer<typeof reviewSchema>;
@@ -37,7 +49,10 @@ const passage = (text: string) => normalize(text).replace(/\s+/g, " ");
  * disagrees with the profile is not capped: the score measures only the
  * match, and contradictions are counted apart.
  */
-export function coverageRating(review: Review, gaps: string[]) {
+export function coverageRating(
+  review: Pick<Review, "coverage">,
+  gaps: string[]
+) {
   const lacking = new Set(gaps.map(normalize));
   const judged = review.coverage.filter(
     (item) => !lacking.has(normalize(item.requirement))
@@ -80,15 +95,26 @@ export async function judgeResume(input: {
     messages: [{ role: "user", content: "Review the resume." }],
   });
   const resume = passage(resumeText(input.content));
+  // A finding without its exact quote in the draft is no proof.
+  const quoted = (quote: string) =>
+    passage(quote) !== "" && resume.includes(passage(quote));
+  const bulletFormat = (object?.bulletFormat ?? []).filter(
+    (item) => item.missing.length > 0 && quoted(item.quote)
+  );
   const judged: Review = object
     ? {
         ...object,
-        // A contradiction without its exact quote in the draft is no proof.
-        inconsistencies: object.inconsistencies.filter(
-          (item) =>
-            passage(item.quote) !== "" && resume.includes(passage(item.quote))
+        inconsistencies: object.inconsistencies.filter((item) =>
+          quoted(item.quote)
         ),
+        bulletFormat,
+        // Each format fix also reads as advice: the editor applies it and
+        // the review shows it, as before.
+        advice: [
+          ...object.advice,
+          ...bulletFormat.map((item) => `${item.fix} (“${item.quote}”)`),
+        ],
       }
-    : { coverage: [], inconsistencies: [], advice: [] };
+    : { coverage: [], inconsistencies: [], bulletFormat: [], advice: [] };
   return { judged, usage };
 }

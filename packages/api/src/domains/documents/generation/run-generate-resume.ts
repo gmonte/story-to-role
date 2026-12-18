@@ -16,7 +16,7 @@ import { decryptResume } from "../snapshot-content";
 import type { CoverageReviewContent } from "../coverage-review/coverage-review";
 import { reviewCoverage } from "../coverage-review/run-coverage-review";
 import { DocumentsRepository } from "../documents-repository";
-import { fitToPages } from "../rendering/fit-to-pages";
+import { fitToPages, measurePages } from "../rendering/fit-to-pages";
 import { storeRenderedPdf } from "../rendering/store-rendered-pdf";
 import {
   defaultGenerationSettings,
@@ -71,6 +71,8 @@ type Candidate = {
   rating: number;
   // How many passages contradict the profile: kept apart from the rating.
   contradictions: number;
+  // Bullets off the method's format: ranked before the rating.
+  formatIssues: number;
   review: Review;
   inputTokens: number;
   outputTokens: number;
@@ -254,21 +256,31 @@ export async function runGenerateResume(deps: {
       round: number,
       usages: AiUsage[]
     ): Promise<Candidate> => {
+      // The length the PDF will print, tighter spacing included: the
+      // estimate alone counted drafts that fit as over the limit.
+      const pages = await measurePages({
+        content: evaluated.content,
+        language: generation.language,
+        maxPages: settings.resumeMaxPages,
+        estimate: evaluated.pages,
+      });
       const { judged, usage } = await judgeResume({
         ai,
         material,
         content: evaluated.content,
-        pages: evaluated.pages,
+        pages,
         maxPages: settings.resumeMaxPages,
         feedbackLanguage: profile.interviewLanguage,
       });
       return {
         ...evaluated,
+        pages,
         round,
         // A draft still carrying a forbidden term is unusable as it stands.
         rating:
           evaluated.forbidden.length > 0 ? 1 : coverageRating(judged, gaps),
         contradictions: judged.inconsistencies.length,
+        formatIssues: judged.bulletFormat.length,
         review: judged,
         ...tokens([...usages, usage]),
       };
@@ -305,17 +317,20 @@ export async function runGenerateResume(deps: {
         const previous = candidates.at(-1)!;
         const fits = previous.pages <= settings.resumeMaxPages;
         // A draft that contradicts the profile never ends the loop early.
+        // Nor one with bullets off the method's format.
         if (
           previous.contradictions === 0 &&
+          previous.formatIssues === 0 &&
           fits &&
           previous.rating >= reviewLoopSettings.targetRating
         )
           break;
-        // Coverage stopped improving.
+        // Neither coverage nor the bullets' format improved.
         if (
           previous.contradictions === 0 &&
           round > 1 &&
-          previous.rating <= candidates.at(-2)!.rating
+          previous.rating <= candidates.at(-2)!.rating &&
+          previous.formatIssues >= candidates.at(-2)!.formatIssues
         )
           break;
         // Step 2 is review round 1; the steps around it draft and save.

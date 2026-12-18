@@ -295,6 +295,21 @@ export function BillingView({ currency }: { currency: Currency }) {
         )}
 
         {!subscribed && (
+          <OwnKeyOffer
+            title={t.formatMessage({ defaultMessage: "Own-key subscription" })}
+            description={t.formatMessage(
+              {
+                defaultMessage:
+                  "Your own key (Anthropic or Gemini) pays for the AI, and the subscription pays for the platform. It keeps the {credits, number} monthly credits for fit checks, for when your key can’t pay.",
+              },
+              { credits: creditSettings.monthlyFreeCredits }
+            )}
+            price={price}
+            currency={currency}
+          />
+        )}
+
+        {!subscribed && (
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">
               {t.formatMessage({ defaultMessage: "Credit subscription" })}
@@ -337,21 +352,6 @@ export function BillingView({ currency }: { currency: Currency }) {
           </section>
         )}
 
-        {!subscribed && (
-          <OwnKeyOffer
-            title={t.formatMessage({ defaultMessage: "Own-key subscription" })}
-            description={t.formatMessage(
-              {
-                defaultMessage:
-                  "Your own Anthropic key pays for the AI, and the subscription pays for the platform. It keeps the {credits, number} monthly credits for fit checks, for when your key can’t pay.",
-              },
-              { credits: creditSettings.monthlyFreeCredits }
-            )}
-            price={price}
-            currency={currency}
-          />
-        )}
-
         {live?.plan === "credits" && !live.cancelAtPeriodEnd && (
           <OwnKeyOffer
             title={t.formatMessage({
@@ -362,7 +362,7 @@ export function BillingView({ currency }: { currency: Currency }) {
                 ? t.formatMessage(
                     {
                       defaultMessage:
-                        "Your own Anthropic key pays for the AI from now on. Nothing is refunded and nothing is lost: your year was paid until {date}, so this month’s credits stay and each month left still brings {credits, number} credits until then, spent before your key.",
+                        "Your own key (Anthropic or Gemini) pays for the AI from now on. Nothing is refunded and nothing is lost: your year was paid until {date}, so this month’s credits stay and each month left still brings {credits, number} credits until then, spent before your key.",
                     },
                     {
                       date: date(live.currentPeriodEnd),
@@ -372,7 +372,7 @@ export function BillingView({ currency }: { currency: Currency }) {
                 : t.formatMessage(
                     {
                       defaultMessage:
-                        "Your own Anthropic key pays for the AI from now on. Nothing is refunded and nothing is lost: this month’s credits stay until {date}, spent before your key.",
+                        "Your own key (Anthropic or Gemini) pays for the AI from now on. Nothing is refunded and nothing is lost: this month’s credits stay until {date}, spent before your key.",
                     },
                     { date: date(live.currentPeriodEnd) }
                   )

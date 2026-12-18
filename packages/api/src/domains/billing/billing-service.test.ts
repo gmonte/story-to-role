@@ -322,6 +322,33 @@ describe("billing service", () => {
     ]);
   });
 
+  it("opens the own-key Checkout on a key already saved, unless it was refused", async () => {
+    const ctx = await setup();
+    const keys = new AiKeysRepository(ctx.db);
+    await keys.upsert({
+      userId: ctx.user.id,
+      provider: "google",
+      maximumAvailable: true,
+      encryptedKey: "encrypted",
+      lastCharacters: "GOOG",
+      status: "refused",
+      now: new Date(),
+    });
+    const start = () =>
+      ctx.billing.startCheckout({
+        userId: ctx.user.id,
+        product: "own_key_monthly",
+        currency: "usd",
+        baseUrl: "https://app.test",
+      });
+
+    await expect(start()).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    await keys.setStatus(ctx.user.id, "active", new Date(), "google");
+    expect(await start()).toEqual({ url: "https://checkout.stripe.test" });
+    expect(ctx.keys.store).not.toHaveBeenCalled();
+  });
+
   it("moves a credit subscriber to the own key once it is paid, keeping the year's credits", async () => {
     const annual = subscription(
       "active",

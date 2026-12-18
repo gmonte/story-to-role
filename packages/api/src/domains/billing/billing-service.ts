@@ -135,8 +135,16 @@ export class BillingService {
         throw new TRPCError({ code: "CONFLICT" });
       }
     }
-    if (ownKey) {
-      if (!input.apiKey) throw new TRPCError({ code: "BAD_REQUEST" });
+    if (ownKey && !input.apiKey) {
+      // A key already saved (on the courtesy plan, say) opens it as well,
+      // unless its provider refused it.
+      const saved = await new AiKeysRepository(this.db).findActive(
+        input.userId
+      );
+      if (!saved || saved.status === "refused") {
+        throw new TRPCError({ code: "BAD_REQUEST" });
+      }
+    } else if (ownKey && input.apiKey) {
       await this.keys.store({
         userId: input.userId,
         provider: input.provider,

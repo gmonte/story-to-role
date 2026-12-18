@@ -5,6 +5,7 @@ import { realtimeSubscriptionSchema } from "@repo/api/domains/tasks/schemas/task
 import { db } from "@repo/api/tools/db";
 import { ok, okSchema, openApiMeta } from "@repo/api/tools/openapi";
 import {
+  coverLetterProcedure,
   createTRPCRouter,
   rateLimited,
   userProcedure,
@@ -36,7 +37,7 @@ export const letterRouter = createTRPCRouter({
       new LetterService(db).stories({ userId: ctx.userId, ...input })
     ),
 
-  generate: userProcedure
+  generate: coverLetterProcedure
     .use(rateLimited("taskStart"))
     .meta(
       openApiMeta(
@@ -65,7 +66,7 @@ export const letterRouter = createTRPCRouter({
       new LetterService(db).generate({ userId: ctx.userId, ...input })
     ),
 
-  update: userProcedure
+  update: coverLetterProcedure
     .use(rateLimited("taskStart"))
     .meta(
       openApiMeta(
@@ -81,7 +82,7 @@ export const letterRouter = createTRPCRouter({
       new LetterService(db).update({ userId: ctx.userId, ...input })
     ),
 
-  dismissOutdated: userProcedure
+  dismissOutdated: coverLetterProcedure
     .meta(
       openApiMeta(
         "letters",

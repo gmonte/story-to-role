@@ -57,6 +57,7 @@ const analyzed: JourneyState = {
   resumeGenerating: false,
   letterVersions: 0,
   letterGenerating: false,
+  letterEnabled: true,
   applicationStatus: null,
 };
 
@@ -76,22 +77,28 @@ describe("resolveView", () => {
 
   it("falls back when the state keeps the page closed", () => {
     expect(
-      resolveView("resume", availableViews({ status: "processing" }))
+      resolveView(
+        "resume",
+        availableViews({ status: "processing", letterEnabled: true })
+      )
     ).toBe("opening");
     expect(
-      resolveView("letter", availableViews({ status: "unanalyzed" }))
+      resolveView(
+        "letter",
+        availableViews({ status: "unanalyzed", letterEnabled: true })
+      )
     ).toBe("opening");
   });
 });
 
 describe("availableViews", () => {
   it("opens every page of an analyzed or closed opening", () => {
-    expect(availableViews({ status: "analyzed" })).toEqual([
-      "opening",
-      "resume",
-      "letter",
-    ]);
-    expect(availableViews({ status: "closed" })).toHaveLength(3);
+    expect(availableViews({ status: "analyzed", letterEnabled: true })).toEqual(
+      ["opening", "resume", "letter"]
+    );
+    expect(
+      availableViews({ status: "closed", letterEnabled: true })
+    ).toHaveLength(3);
   });
 
   it("keeps a rejected, processing, failed or external opening on its own page", () => {
@@ -101,8 +108,31 @@ describe("availableViews", () => {
       "failed",
       "unanalyzed",
     ] as const) {
-      expect(availableViews({ status })).toEqual(["opening"]);
+      expect(availableViews({ status, letterEnabled: true })).toEqual([
+        "opening",
+      ]);
     }
+  });
+});
+
+describe("availableViews without the cover letter", () => {
+  it("keeps the letter page closed while the cover letter is off", () => {
+    expect(
+      availableViews({ status: "analyzed", letterEnabled: false })
+    ).toEqual(["opening", "resume"]);
+    expect(
+      availableViews({
+        status: "analyzed",
+        rechecking: true,
+        letterEnabled: false,
+      })
+    ).toEqual(["opening", "resume"]);
+    expect(
+      resolveView(
+        "letter",
+        availableViews({ status: "closed", letterEnabled: false })
+      )
+    ).toBe("opening");
   });
 });
 
@@ -203,5 +233,27 @@ describe("primaryAction", () => {
     expect(
       primaryAction({ ...analyzed, applicationStatus: "withdrawn" })
     ).toBeNull();
+  });
+});
+
+describe("primaryAction without the cover letter", () => {
+  const noLetter = { ...analyzed, letterEnabled: false };
+
+  it("goes from the resume straight to applying", () => {
+    expect(primaryAction(noLetter)).toBe("generate_resume");
+    expect(primaryAction({ ...noLetter, resumeVersions: 1 })).toBe(
+      "mark_applied"
+    );
+    expect(
+      primaryAction({ ...noLetter, pendingGaps: 2, resumeVersions: 1 })
+    ).toBe("mark_applied");
+  });
+
+  it("walks an unsolicited opening through the resume too", () => {
+    const unsolicited = { ...noLetter, kind: "unsolicited" as const };
+    expect(primaryAction(unsolicited)).toBe("generate_resume");
+    expect(primaryAction({ ...unsolicited, resumeVersions: 1 })).toBe(
+      "mark_applied"
+    );
   });
 });

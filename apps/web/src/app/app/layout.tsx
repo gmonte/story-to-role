@@ -1,10 +1,12 @@
 import { auth } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 
+import { coverLetterFlag } from "@repo/api/tools/flags";
 import { SidebarProvider } from "@repo/web/components/ui/sidebar";
 
 import { AccountPreparing } from "~/domains/workspace/components/account-preparing";
 import { AppSidebar } from "~/domains/workspace/components/app-sidebar";
+import { FeaturesProvider } from "~/domains/workspace/components/features-provider";
 import { caller } from "~/tools/trpc/server";
 
 export default async function WorkspaceLayout({
@@ -24,9 +26,11 @@ export default async function WorkspaceLayout({
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen}>
-      <AppSidebar />
-      {children}
-    </SidebarProvider>
+    <FeaturesProvider features={{ coverLetter: await coverLetterFlag() }}>
+      <SidebarProvider defaultOpen={defaultOpen}>
+        <AppSidebar />
+        {children}
+      </SidebarProvider>
+    </FeaturesProvider>
   );
 }

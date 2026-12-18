@@ -39,7 +39,6 @@ import { useOpeningDocuments } from "~/domains/documents/hooks/use-opening-docum
 
 import { useOpening, useRefreshOpenings } from "../hooks/use-opening";
 import {
-  availableViews,
   type OpeningView as Page,
   resolveView,
 } from "../utils/opening-journey";
@@ -83,13 +82,7 @@ function OpeningScreen({
   const phone = usePhone();
   const journey = useOpeningJourney(openingId, opening);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const view = resolveView(
-    searchParams.get("view"),
-    availableViews({
-      status: opening.status,
-      rechecking: isRecheck(opening),
-    })
-  );
+  const view = resolveView(searchParams.get("view"), journey.views);
   const setView = (next: Page) => {
     const params = new URLSearchParams(searchParams);
     params.set("view", next);

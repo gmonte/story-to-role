@@ -4,6 +4,7 @@ import { realtimeSubscriptionSchema } from "@repo/api/domains/tasks/schemas/task
 import { db } from "@repo/api/tools/db";
 import { ok, okSchema, openApiMeta } from "@repo/api/tools/openapi";
 import {
+  coverLetterProcedure,
   createTRPCRouter,
   rateLimited,
   userProcedure,
@@ -28,7 +29,7 @@ export const researchRouter = createTRPCRouter({
       new ResearchService(db).get({ userId: ctx.userId, ...input })
     ),
 
-  start: userProcedure
+  start: coverLetterProcedure
     .use(rateLimited("taskStart"))
     .meta(
       openApiMeta(
@@ -44,7 +45,7 @@ export const researchRouter = createTRPCRouter({
       new ResearchService(db).start({ userId: ctx.userId, ...input })
     ),
 
-  selectFacts: userProcedure
+  selectFacts: coverLetterProcedure
     .meta(
       openApiMeta(
         "research",

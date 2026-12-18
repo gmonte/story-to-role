@@ -28,6 +28,10 @@ export function AdminView({ children }: { children: ReactNode }) {
       href: "/app/admin/courtesy",
       label: t.formatMessage({ defaultMessage: "Courtesy grants" }),
     },
+    {
+      href: "/app/admin/providers",
+      label: t.formatMessage({ defaultMessage: "AI providers" }),
+    },
   ];
   const current = tabs.find((tab) => pathname.startsWith(tab.href))?.href;
 

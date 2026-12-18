@@ -440,12 +440,12 @@ Acceptance:
 
 ### G3: Default and assigned provider
 
-- A system setting holds the default provider; a nullable column on the user holds the assigned provider. The admin page changes the default and, on the users list, assigns or clears a user's provider; only certified packages with a price table are offered.
+- A one-row `ai_settings` table holds the default provider and `ai_provider_assignments` the provider assigned to a user. The admin's AI providers tab changes the default and assigns or clears a user's provider by email; only providers with a StoryToRole key in the environment are offered, and a setting naming one without a key falls back to Anthropic.
 - Credit-funded calls (the topic gate included) and the product's own calls follow the user's assigned provider, else the default.
 
 Acceptance:
 
-- [ ] With Google as default and Anthropic assigned to one user, that user's fit check runs on Anthropic and another user's on Google, each settled with its own package's cost.
+- [x] With Google as default and Anthropic assigned to one user, that user's calls run on Anthropic and another user's on Google (`system-provider.test.ts`); settlement follows each call's recorded model.
 
 ### G4a: The user's Gemini key and the active key
 

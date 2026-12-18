@@ -288,6 +288,13 @@
       "when": 1797571095136,
       "tag": "0040_courtesy_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797603356827,
+      "tag": "0041_ai_provider_settings",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,7 @@ import { motivationRouter } from "./domains/applications/motivation/motivation-r
 import { researchRouter } from "./domains/applications/research/research-router";
 import { accountRouter } from "./domains/account/account-router";
 import { aiKeysRouter } from "./domains/ai/ai-keys-router";
+import { aiSettingsRouter } from "./domains/ai/ai-settings-router";
 import { billingRouter } from "./domains/billing/billing-router";
 import { careerRouter } from "./domains/career/career-router";
 import { adaptationRouter } from "./domains/documents/adaptation/adaptation-router";
@@ -26,6 +27,7 @@ export const appRouter = createTRPCRouter({
   account: accountRouter,
   adaptation: adaptationRouter,
   aiKeys: aiKeysRouter,
+  aiSettings: aiSettingsRouter,
   billing: billingRouter,
   career: careerRouter,
   credits: creditsRouter,

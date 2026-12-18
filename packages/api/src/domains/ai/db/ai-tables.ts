@@ -85,3 +85,41 @@ export const aiKeysTable = createTable(
       .where(sql`${t.active}`),
   ]
 );
+
+/**
+ * The AI settings the admin changes (ADR 0015): one row. The default
+ * provider is the one StoryToRole's key runs on for every user without an
+ * assigned provider.
+ */
+export const aiSettingsTable = createTable("ai_settings", (d) => ({
+  // Always 1: a single row.
+  id: d.integer().primaryKey().default(1),
+  defaultProvider: d.text().$type<AiProvider>().notNull().default("anthropic"),
+  updatedAt: d
+    .timestamp({ withTimezone: true })
+    .default(sql`CURRENT_TIMESTAMP`)
+    .notNull(),
+  updatedBy: d.uuid().references(() => usersTable.id, { onDelete: "set null" }),
+}));
+
+/**
+ * The provider the admin assigned to one user (ADR 0015): StoryToRole's
+ * key runs on it for them instead of the default provider.
+ */
+export const aiProviderAssignmentsTable = createTable(
+  "ai_provider_assignments",
+  (d) => ({
+    userId: d
+      .uuid()
+      .primaryKey()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
+    provider: d.text().$type<AiProvider>().notNull(),
+    createdAt: d
+      .timestamp({ withTimezone: true })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    assignedBy: d
+      .uuid()
+      .references(() => usersTable.id, { onDelete: "set null" }),
+  })
+);

@@ -57,6 +57,7 @@ export const exportPaths: Record<string, string> = {
   tasks: "activity/tasks",
   ai_usage: "billing/ai-usage",
   ai_keys: "billing/own-api-key",
+  ai_provider_assignments: "billing/assigned-ai-provider",
   credit_lots: "billing/credit-lots",
   credit_entries: "billing/credit-entries",
   courtesy_grants: "billing/courtesy-grants",

@@ -411,3 +411,58 @@ Acceptance:
 Acceptance:
 
 - [x] A point sent to the profile appears as a pending suggestion; after accepting and publishing, a new resume can use it.
+
+## Gemini
+
+Google's Gemini as a second certified provider, chosen per account (ADR 0015, [ai-platform.md](./specs/ai-platform.md#stack-languages-and-ai-providers)). Owner decisions: the admin picks the default provider and may assign another to a user; a user with keys from both providers picks the active one; when it stops working the task offers the other key, never switching by itself; free-tier Gemini keys are accepted with a warning; "Sign in with Google" stays a future step. Same rules as the other slices: one PR per slice to `staging`, merged after its checks, then tagged.
+
+### G1: Nothing outside the package names a provider
+
+- The provider and models of a call come from the resolved package everywhere: the career chat's orchestrator (`agent-turn.ts`) stops importing `anthropicModels` and recording `provider: "anthropic"`, and `resolveAiFunding` picks the package through one selector (still Anthropic only).
+- Prices and per-action calibration are kept per package, keyed by provider and model; unknown models are still priced as the dearest.
+- Still only Anthropic; behaviour unchanged.
+
+Acceptance:
+
+- [ ] With a fake second package registered in tests, a credit-funded chat turn and a task run entirely on it and record its provider and models in `ai_usage`.
+
+### G2: The Google package
+
+- `google-package.ts` implements the provider package on the Gemini API with the spec's models (Flash-Lite, Hydrogen, Carbon), thinking levels per role, response schemas and function calling, its key errors mapped to refused and out of credit, and the chat's language model through the AI SDK's Google provider. Their prices join the pricing table; `GEMINI_API_KEY` joins the environment (a free-tier key locally and on staging).
+- No research role: company research runs on the Anthropic package for everyone (ai-platform spec, "Provider packages"), on the user's Anthropic key or with credits after confirmation when their active key is Gemini.
+- Certification: the shared tests pass on each role's model; the landing and FAQ name the tested integrations.
+
+Acceptance:
+
+- [ ] Unit tests (mocked at the SDK boundary) cover text, structured output, a tool loop, a search with sources, a truncated answer and each key error.
+- [ ] A manual run with a real Gemini key imports a resume, answers in the profile agent, checks a fit and generates a resume.
+- [ ] With Gemini active, Research company runs on Anthropic and records it in `ai_usage`.
+
+### G3: Default and assigned provider
+
+- A system setting holds the default provider; a nullable column on the user holds the assigned provider. The admin page changes the default and, on the users list, assigns or clears a user's provider; only certified packages with a price table are offered.
+- Credit-funded calls (the topic gate included) and the product's own calls follow the user's assigned provider, else the default.
+
+Acceptance:
+
+- [ ] With Google as default and Anthropic assigned to one user, that user's fit check runs on Anthropic and another user's on Google, each settled with its own package's cost.
+
+### G4: The user's Gemini key and the active key
+
+- The own-key section accepts a Gemini key (validated with a minimal call, plus one on the maximum level's model: refused there, the maximum level is off for that key, saying why), shows the free-tier warning when saving it, and lists one key per provider with a choice of the active key; the own-key Checkout accepts either provider.
+- One key can be removed while another stays; the last only after cancelling. A task whose active key fails offers "Finish with the other key" beside "Finish with credits"; choosing it makes that key active.
+- The privacy notice names Google and the free-tier terms.
+
+Acceptance:
+
+- [ ] A user with both keys switches the active key and the next task runs on the other provider.
+- [ ] With the active key out of credit and the other working, the stopped task finishes on the other key after confirmation, never by itself.
+
+## Methodology for smaller models (after Gemini)
+
+Not sliced yet. Why: on the Anthropic package a resume for the owner's own profile costs about US$2 in practice, far above the billing spec's estimate, and Gemini is integrated first to see, on real profiles, whether another provider follows the method at a lower cost. Then the method itself is made to need less of the model, so cheaper models (Anthropic's included) can do the writing:
+
+- Measure per package and per role, from `ai_usage` and the usage statement, what a resume, a cover letter and a fit check actually cost, and where the tokens go.
+- Move what the method decides into code: deterministic selection and ordering of passages, rules the linter and generation's checks enforce, templates for structure, so the model only writes sentences inside a frame it can't break.
+- Turn what stays in prompts into explicit, step-by-step instructions small models can follow, with examples, and split large calls into smaller ones.
+- Compare cheaper models per role (Haiku, Gemini Flash-Lite and Flash for writing) against the current ones on the same profiles, with the method's checks as the bar; a package changes only when the cheaper one passes.

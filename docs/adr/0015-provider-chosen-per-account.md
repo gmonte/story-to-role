@@ -1,0 +1,19 @@
+# The AI provider is chosen per account: an admin default, an assigned provider, the user's active key
+
+Google's Gemini joins Anthropic as a second certified provider package (ai-platform spec, "Provider packages"). The provider of each call is decided per account, never per call by the model or the prompt:
+
+- **Calls StoryToRole pays for** (credits, courtesy credits, the topic gate under credit funding, anything the product runs on its own initiative without a user key) use the **default provider**, a system setting the admin changes from the admin page, unless the admin set an **assigned provider** for that user, which wins over the default.
+- **Calls the user's key pays for** use the provider of the user's **active key**. A user may save one key per certified provider; with keys from more than one, they choose which is active in Plan and credits. The admin's default and assigned provider never apply to key-funded calls.
+- **When the active key stops working** and another saved key works, the task stops as today and offers "Finish with the other key" beside "Finish with credits", each after confirmation; it never switches by itself. Choosing it makes that key the active one.
+- On the own-key subscription, one key may be removed while another stays saved; the last one only once the subscription is cancelled. When the subscription ends, every saved key is deleted (unless a courtesy grant still uses them).
+- A Gemini key from a project without billing (Google's free tier) is accepted, since the app cannot tell the tier from the key, but saving a Gemini key shows that on the free tier Google may use what it receives, the user's career content included, to improve its products, and that a project with billing turned on avoids it.
+- **Company research stays on Anthropic** for every account: Gemini's search terms forbid deriving facts from its results and storing their links, which is what the research does (ai-platform spec, "Provider packages").
+- **"Sign in with Google" to spend a Google AI subscription's allowance is not offered.** Google forbids third-party apps from using Gemini CLI or Code Assist sign-ins (enforced since February 2026), the Gemini API bills the Cloud project and not the subscription, and the only official path (December 2026) is a pilot for Google AI Ultra subscribers limited to apps Google lists. It is reconsidered, like "Sign in with ChatGPT", only when Google documents a program any developer can enable.
+
+## Considered Options
+
+- **One provider for the whole system:** simplest, but leaves no way to try a provider with a few users, to move one user off a provider that misbehaves for them, or to compare cost and quality in production before switching everyone.
+- **The user picks the provider for credit-funded calls:** credit prices are calibrated per package, and letting users choose would let them pick whichever is cheaper per credit for StoryToRole's margin or whichever the beta hasn't measured yet. The admin decides; the user decides only for their own keys.
+- **Switching to the other key automatically when the active one fails:** spends a provider's quota the user didn't choose for that task, and a result could mix two providers' writing without the user knowing. Same reason "Finish with credits" never runs by itself.
+- **Refusing Gemini free-tier keys:** the tier can't be detected from the key, so it would rely on the user's word anyway; a clear warning keeps the decision with the user, who owns the content.
+- **OAuth to the Gemini API with the user's own Cloud project:** billing and quota follow the project that registered the OAuth client unless the user's project is passed and allowed, the per-user quota scope is deprecated and restricted, and it gives the user nothing a key doesn't, at the cost of a Google verification of sensitive scopes.

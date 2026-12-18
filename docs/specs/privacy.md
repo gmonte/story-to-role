@@ -6,6 +6,8 @@ Draft. Decisions are recorded here as they close; open points are listed at the 
 
 StoryToRole handles the most personal professional data a person has. It keeps only what the product needs, for as long as it needs it, and nothing leaves its infrastructure that does not have to.
 
+What StoryToRole controls, it protects: encryption, retention, logs and deletion follow this spec. What it sends to an AI provider to do the work (the profile passages, the opening, the documents) is then processed under that provider's terms (Anthropic, Google), which the privacy notice names and links; StoryToRole picks providers whose paid API terms don't use the content to improve their products, and a user who brings their own key accepts their account's terms with that provider (ADR 0015).
+
 ## The profile and the agent's messages
 
 - The profile (`profile_truth`, see [profile-truth.md](./profile-truth.md)) is the user's own document: its draft, every published version, its suggestions and validation reports stay until the user deletes them or the account.
@@ -28,9 +30,9 @@ StoryToRole handles the most personal professional data a person has. It keeps o
 
 ## Data location and subprocessors
 
-- Services run in the United States by default, where most free tiers of the stack operate (Vercel, Neon, Clerk, Trigger.dev, Upstash); Stripe and Anthropic (later OpenAI) are also abroad. The LGPD allows this with a valid transfer mechanism.
+- Services run in the United States by default, where most free tiers of the stack operate (Vercel, Neon, Clerk, Trigger.dev, Upstash); Stripe, Anthropic and Google (Gemini; later OpenAI) are also abroad. The LGPD allows this with a valid transfer mechanism.
 - Before launch, each vendor's data processing agreement is checked for the ANPD standard contractual clauses (Resolution CD/ANPD 19/2024, mandatory for contract-based transfers since August 23, 2025) or a Brazil addendum. If a data subject asks, the full clauses are provided within 15 days.
-- The privacy policy lists each subprocessor, its country and what it receives, and states that Anthropic and OpenAI do not train models on API data.
+- The privacy policy lists each subprocessor, its country and what it receives, and states that Anthropic and OpenAI do not train models on API data, and that Google does not on paid Gemini API use (StoryToRole's production Gemini key always has billing). A user's own Gemini key on Google's free tier falls under Google's free-tier terms, under which Google may use what it receives to improve its products; the notice says so, and saving such a key warns about it (ADR 0015).
 - The database region is chosen for latency and cost, not for legal reasons.
 - A contact channel for data subjects replaces a formal data protection officer while the ANPD rules for small processing agents allow it.
 - The privacy policy gets a quick legal review before publication.

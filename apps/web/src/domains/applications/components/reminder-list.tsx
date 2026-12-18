@@ -33,7 +33,7 @@ export function ReminderList() {
         <Bell className="size-4" />
         {t.formatMessage({ defaultMessage: "Reminders" })}
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex max-h-[25vh] flex-col gap-2 overflow-y-auto pr-1">
         {reminders.data.map((reminder) => (
           <li
             key={reminder.key}

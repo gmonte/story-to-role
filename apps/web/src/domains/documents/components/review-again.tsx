@@ -121,6 +121,7 @@ export function ReviewProgress({
         defaultMessage: "Reviewing the resume as it is now",
       })}
       current={progress?.label ?? "reviewing"}
+      model={progress?.model}
       steps={[
         {
           key: "reviewing",

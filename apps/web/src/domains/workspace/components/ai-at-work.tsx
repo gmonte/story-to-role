@@ -8,10 +8,21 @@ import { cn } from "@repo/web/lib/utils";
 
 export type AiStep = { key: string; label: string };
 
+// Product names, the same in every language.
+const modelNames: Record<string, string> = {
+  "claude-haiku-5-5": "Claude Haiku 5.5",
+  "claude-sonnet-5-5": "Claude Sonnet 5.5",
+  "claude-opus-5-5": "Claude Opus 5.5",
+  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
+  "gemini-4-hydrogen": "Gemini 4 Hydrogen",
+  "gemini-4-carbon": "Gemini 4 Carbon",
+};
+
 /**
  * The AI at work, the same everywhere: what it's doing now in words that
- * shimmer, the steps it has done and has left, and what it found so far.
- * Never a still "Loading…" label.
+ * shimmer, the steps it has done and has left, and what it found so far,
+ * with the model at work, discreetly, in a corner. Never a still
+ * "Loading…" label.
  */
 export function AiAtWork({
   title,
@@ -19,6 +30,7 @@ export function AiAtWork({
   current,
   detail,
   note,
+  model,
   className,
 }: {
   title: string;
@@ -29,6 +41,8 @@ export function AiAtWork({
   detail?: ReactNode;
   // A reassurance below (for example, that the page can be left).
   note?: ReactNode;
+  // The id of the model the task's AI call runs on.
+  model?: string;
   className?: string;
 }) {
   // "done" (or any key past the list) marks every step as finished.
@@ -52,6 +66,14 @@ export function AiAtWork({
         >
           {title}
         </span>
+        {model && (
+          <span
+            title={model}
+            className="text-muted-foreground/70 ml-auto shrink-0 text-[11px] whitespace-nowrap"
+          >
+            {modelNames[model] ?? model}
+          </span>
+        )}
       </div>
       {steps && steps.length > 0 && (
         <ol className="flex flex-col gap-1.5">

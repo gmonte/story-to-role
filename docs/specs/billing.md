@@ -17,7 +17,11 @@ Users pay for what they use plus a margin that keeps the project running. The st
 A user's **plan** (what they can use) is separate from their **AI funding** (who pays for each AI call: StoryToRole credits or the user's own key).
 
 - **Bring your own key is a plan of its own: the own-key subscription.** It is subscribed to only with a key from a certified provider that the provider accepts (one without credit left, such as a Claude Max or Team key waiting for its monthly credits, is accepted), checked before Checkout opens. The credit subscription never uses a key. The user may save one key per certified provider and chooses which is the active key (ADR 0015). While the own-key subscription lasts, the user may replace a key at any time and remove one while another stays saved, but remove the last one only once the subscription is cancelled. When it ends (its cancelled period is over, or the user switched to the credit subscription), every saved key is deleted, unless a courtesy grant still uses them. A key that stops working changes nothing in billing: the subscription keeps charging, and the user finishes tasks with stored credits after confirming, buying packs if needed.
-- **Courtesy plan:** the owner grants the paid plan to selected users without a subscription, from an admin page restricted to the Clerk admin role, with an optional end date and a monthly quota of courtesy credits set per grant (zero allowed). It lives in StoryToRole's database, not in Stripe. Since the owner pays for courtesy credits, the funding order differs: the user's own key first when there is one, then courtesy credits, then the user's stored credits after confirmation. When the grant ends, the user returns to Free. The owner's own account uses a courtesy grant with their Claude key.
+- **Courtesy plan:** the owner grants one of the two subscriptions to selected users without payment, from an admin page restricted to the Clerk admin role, with an optional end date. It lives in StoryToRole's database, not in Stripe. The admin picks its kind:
+  - **Credit courtesy:** the credit subscription without paying: the subscription's monthly credits (600) as **courtesy credits**, for the calendar month. The user may still save their own keys: while at least one is saved, the grant works as an own-key courtesy (no new courtesy credits from the next month; Free's 10 for fit checks instead), and removing every key turns it back into a credit courtesy. Credits already granted that month stay until it ends; a month whose courtesy credits weren't granted yet gets them as soon as no key is saved, once a month.
+  - **Own-key courtesy:** the own-key subscription without paying: the user's active key pays for the AI, with Free's 10 monthly credits for fit checks; no courtesy credits. It stays an own-key courtesy without a key (the AI then asks for one, or for stored credits after confirmation), and unlike the paid subscription, the last key can be removed.
+
+  Both buy credit packs when they need more; neither can subscribe while the grant lasts. Funding order: the user's active key first when there is one, then courtesy credits, then the user's stored credits after confirmation. When the grant ends, the user returns to Free. Grants made before the kinds existed became credit courtesies. The owner's own account uses a courtesy grant with their own keys.
 
 **Funding order.** Each AI call is funded in this order, so a user is never charged twice for the same month:
 
@@ -146,7 +150,7 @@ Examples: a R$49 subscription on a Brazilian card keeps R$46.31 (5.5% in fees); 
 
 ## Cost model (estimate)
 
-Prices from the Claude API reference, cached 2026-10-06, in USD per million tokens: Haiku 5.5 $0.10 input / $0.50 output; Sonnet 5.5 $2 / $10 (cache reads $0.20); Opus 5.5 $4 / $20 (cache reads $0.20). Cache writes cost 1.25x input.
+Prices from the Claude API reference, cached 2026-10-06, in USD per million tokens: Haiku 5.5 $0.10 input / $0.50 output; Sonnet 5.5 $2 / $10 (cache reads $0.10); Opus 5.5 $4 / $20 (cache reads $0.20). Cache writes cost 1.25x input.
 
 Token assumptions per action, to be replaced by measured usage from the first prototype (the provider adapter records usage per call):
 

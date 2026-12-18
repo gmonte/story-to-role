@@ -59,6 +59,11 @@ export async function createTaskAi(input: {
       providerPackage,
       researchPackage,
       neverIncludeFilter,
+      onModel: (model) =>
+        new TasksRepository(input.db).updateProgressModel({
+          taskId: input.taskId,
+          model,
+        }),
     }),
   };
 }

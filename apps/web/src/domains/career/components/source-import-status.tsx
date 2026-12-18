@@ -59,6 +59,7 @@ export function SourceImportStatus({ document }: { document: SourceDocument }) {
           { fileName: document.fileName }
         )}
         current={document.importProgress?.label ?? "reading"}
+        model={document.importProgress?.model}
         steps={importSteps.map((key) => ({ key, label: stepLabels[key] }))}
         detail={
           document.importProgress?.label === "comparing" &&

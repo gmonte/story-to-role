@@ -48,6 +48,7 @@ export class AiKeysRepository {
     provider: AiProvider;
     encryptedKey: string;
     lastCharacters: string;
+    keyPrefix?: string;
     status: AiKeyStatus;
     maximumAvailable: boolean;
     now: Date;
@@ -55,6 +56,7 @@ export class AiKeysRepository {
     const values = {
       encryptedKey: row.encryptedKey,
       lastCharacters: row.lastCharacters,
+      keyPrefix: row.keyPrefix ?? null,
       status: row.status,
       statusChangedAt: row.status === "active" ? null : row.now,
       maximumAvailable: row.maximumAvailable,

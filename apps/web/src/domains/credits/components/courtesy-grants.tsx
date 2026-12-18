@@ -9,14 +9,23 @@ import { Badge } from "@repo/web/components/ui/badge";
 import { Button } from "@repo/web/components/ui/button";
 import { Input } from "@repo/web/components/ui/input";
 import { Label } from "@repo/web/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@repo/web/components/ui/select";
 import { toast } from "@repo/web/components/ui/sonner";
 
 import { useTRPC } from "~/tools/trpc/client";
 
+type CourtesyKind = "credits" | "own_key";
+
 /**
- * The owner's courtesy grants (billing spec, "Courtesy plan"): the paid
- * plan without a subscription, with monthly courtesy credits (zero
- * allowed) and an optional end date. Only admins reach it.
+ * The owner's courtesy grants (billing spec, "Courtesy plan"): one of the
+ * two subscriptions without payment (the credit one's monthly credits, or
+ * the own-key one), with an optional end date. Only admins reach it.
  */
 export function CourtesyGrants() {
   const t = useTranslation();
@@ -24,7 +33,11 @@ export function CourtesyGrants() {
   const queryClient = useQueryClient();
   const grants = useQuery(trpc.credits.listCourtesyGrants.queryOptions({}));
   const [email, setEmail] = useState("");
-  const [monthlyCredits, setMonthlyCredits] = useState("0");
+  const [kind, setKind] = useState<CourtesyKind>("credits");
+  const kindName = (value: CourtesyKind) =>
+    value === "credits"
+      ? t.formatMessage({ defaultMessage: "Credit courtesy" })
+      : t.formatMessage({ defaultMessage: "Own-key courtesy" });
   const [endsOn, setEndsOn] = useState("");
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: trpc.credits.pathKey() });
@@ -61,16 +74,16 @@ export function CourtesyGrants() {
           <p className="text-muted-foreground text-sm">
             {t.formatMessage({
               defaultMessage:
-                "The paid plan without a subscription. A new grant replaces the user’s current one; when it ends, they return to Free.",
+                "A subscription without payment. Credit courtesy: the credit subscription’s monthly credits, or the user’s own key while they save one. Own-key courtesy: the user’s key pays, with Free’s fit checks. A new grant replaces the user’s current one; when it ends, they return to Free.",
             })}
           </p>
           <form
-            className="bg-card grid gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_8rem_10rem_auto] sm:items-end"
+            className="bg-card grid gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_12rem_10rem_auto] sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
               grant.mutate({
                 email,
-                monthlyCredits: Number(monthlyCredits),
+                kind,
                 endsAt: endsOn ? new Date(`${endsOn}T00:00:00`) : null,
               });
             }}
@@ -88,17 +101,21 @@ export function CourtesyGrants() {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="courtesy-credits">
-                {t.formatMessage({ defaultMessage: "Credits a month" })}
+              <Label htmlFor="courtesy-kind">
+                {t.formatMessage({ defaultMessage: "Kind" })}
               </Label>
-              <Input
-                id="courtesy-credits"
-                type="number"
-                min={0}
-                required
-                value={monthlyCredits}
-                onChange={(event) => setMonthlyCredits(event.target.value)}
-              />
+              <Select
+                value={kind}
+                onValueChange={(value) => setKind(value as CourtesyKind)}
+              >
+                <SelectTrigger id="courtesy-kind" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="credits">{kindName("credits")}</SelectItem>
+                  <SelectItem value="own_key">{kindName("own_key")}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="courtesy-ends">
@@ -131,24 +148,18 @@ export function CourtesyGrants() {
                   <span className="text-muted-foreground text-xs">
                     {row.endsAt
                       ? t.formatMessage(
-                          {
-                            defaultMessage:
-                              "{email} · {credits, number} credits a month · until {date}",
-                          },
+                          { defaultMessage: "{email} · {kind} · until {date}" },
                           {
                             email: row.email,
-                            credits: row.monthlyCredits,
+                            kind: kindName(row.kind),
                             date: t.formatDate(row.endsAt, {
                               dateStyle: "medium",
                             }),
                           }
                         )
                       : t.formatMessage(
-                          {
-                            defaultMessage:
-                              "{email} · {credits, number} credits a month",
-                          },
-                          { email: row.email, credits: row.monthlyCredits }
+                          { defaultMessage: "{email} · {kind}" },
+                          { email: row.email, kind: kindName(row.kind) }
                         )}
                   </span>
                 </span>

@@ -1,3 +1,4 @@
+import { AiKeysRepository } from "@repo/api/domains/ai/ai-keys-repository";
 import { BillingRepository } from "@repo/api/domains/billing/billing-repository";
 import type { DbClient } from "@repo/api/tools/db-client";
 
@@ -17,9 +18,18 @@ export async function currentPlan(db: DbClient, userId: string, now: Date) {
     ? null
     : await new CreditsRepository(db).activeCourtesy(userId, now);
   const ownKey = subscription?.plan === "own_key";
+  // A credit courtesy works as an own-key one while a key is saved
+  // (billing spec, "Courtesy plan").
+  const courtesyActsAs = courtesy
+    ? courtesy.kind === "own_key" ||
+      (await new AiKeysRepository(db).listByUserId(userId)).length > 0
+      ? ("own_key" as const)
+      : ("credits" as const)
+    : null;
   return {
     subscription,
     courtesy,
+    courtesyActsAs,
     carryover: subscription ? await billing.findCarryover(userId, now) : null,
     kind: subscription
       ? ownKey

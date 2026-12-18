@@ -195,6 +195,17 @@ describe("the profile linter", () => {
     expect(codes(lint(markdown))).toContain("competencyLevel");
   });
 
+  it("points out a note written among a level's names, and keeps long names", () => {
+    const markdown = valid.replace(
+      "- Domino: Python",
+      "- Domino: Python, React Native Gesture Handler, na Contrary, sei o que são, quando usar"
+    );
+    const notes = lint(markdown)
+      .filter((item) => item.code === "competencyNote")
+      .map((item) => item.params?.note);
+    expect(notes).toEqual(["na Contrary", "sei o que são", "quando usar"]);
+  });
+
   it("marks a tool missing from Competencies and a competency with no experience", () => {
     const markdown = valid
       .replace(

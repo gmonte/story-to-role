@@ -25,7 +25,7 @@ const models: Record<AiRole, string> = {
 /** US$ per million tokens (billing spec, "Cost model"; Claude API prices). */
 export const anthropicPrices: Record<string, ModelPrice> = {
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2 },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
 };
 
@@ -53,9 +53,13 @@ const thinkingRoom = {
 } as const;
 
 function toUsage(model: string, usage: Anthropic.Usage): AiUsage {
+  const cacheRead = usage.cache_read_input_tokens ?? 0;
+  const cacheWrite = usage.cache_creation_input_tokens ?? 0;
   return {
     model,
-    inputTokens: usage.input_tokens,
+    // Anthropic counts cached tokens apart from input_tokens; AiUsage's
+    // input is the whole prompt, its cached part counted inside it.
+    inputTokens: usage.input_tokens + cacheRead + cacheWrite,
     outputTokens: usage.output_tokens,
     cacheReadTokens: usage.cache_read_input_tokens ?? 0,
     cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
@@ -100,7 +104,18 @@ function toParams(request: AiTextRequest) {
   return {
     model: models[request.role],
     max_tokens: request.maxTokens + thinkingRoom[request.role],
-    system: request.system,
+    // The shared material first, cached for the task's next calls (5
+    // minutes, renewed on each read); the call's own instructions after.
+    system: request.context
+      ? [
+          {
+            type: "text" as const,
+            text: request.context,
+            cache_control: { type: "ephemeral" as const },
+          },
+          { type: "text" as const, text: request.system },
+        ]
+      : request.system,
     messages: request.messages,
     output_config: { effort: effortByRole[request.role] },
   };

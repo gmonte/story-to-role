@@ -20,6 +20,13 @@ export type AiUsage = {
 
 export type AiTextRequest = {
   role: AiRole;
+  /**
+   * The material every call of a task shares (the profile, the opening),
+   * sent first and the same byte for byte, so the provider's prompt cache
+   * serves it to the task's later calls. `system` holds what is particular
+   * to the call and follows it.
+   */
+  context?: string;
   system: string;
   messages: AiMessage[];
   maxTokens: number;

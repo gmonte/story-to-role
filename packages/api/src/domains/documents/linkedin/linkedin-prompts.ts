@@ -94,9 +94,11 @@ export function linkedinPrompt(
   material: string,
   // The profile's education, by id: what an education description names.
   education: Array<{ id: string; title: string; institution: string | null }>
-) {
+): { context: string; system: string } {
   const bullets = `${linkedinBullets.fewest} to ${linkedinBullets.most}`;
-  return [
+  // The shared material first (cached across the task's calls), then the
+  // writer's instructions, their words unchanged.
+  const system = [
     "You write a person's LinkedIn text from their career profile, which is the only source of facts: headline options, the About section, each position's experience text, each project's and an education's description. It is read by people, not by a filter: natural, as the person would speak, never a list of keywords (the About's closing keyword line aside).",
     "Rules, enforced by code after you answer:",
     `- headlines: 3 to 5 different options, each at most ${headlineMaxLength} characters: how the person defines themselves professionally, their main area and what they bring, as the profile states it (“Tech Lead | Platform engineering and developer experience”). No hashtags, no emoji, no list of every technology. Each cites in evidence_ids the profile lines it rests on; an option with none, or longer than the limit, is deleted.`,
@@ -113,9 +115,8 @@ export function linkedinPrompt(
     ),
     "- Never write employers, titles, institutions or dates in a bullet, a headline or a description: code prints them, as it prints the certifications and languages; only the About names employers. No list of skills outside the About's keyword line, no hashtags.",
     "- Invent nothing: no technology, figure, certification or responsibility the profile doesn't state. Never claim what a position says the person did not do, nor a competency only studied, nor what the communication rules forbid.",
-    "",
-    material,
   ].join("\n");
+  return { context: material, system };
 }
 
 /** What a section written alone is, for its instruction. */

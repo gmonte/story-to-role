@@ -117,6 +117,17 @@ describe("the Google package", () => {
     });
   });
 
+  it("sends the shared material before the call's instructions", async () => {
+    answers = [{ text: "ok" }];
+    await ai.generateText({
+      ...base,
+      role: "writing",
+      context: "The profile.",
+      system: "Write.",
+    });
+    expect(JSON.stringify(calls[0])).toContain("The profile.\\n\\nWrite.");
+  });
+
   it("answers a structured request, or null when it doesn't match", async () => {
     const schema = z.object({ ok: z.boolean() });
     answers = [{ text: '{"ok":true}' }, { text: '{"nope":1}' }];
@@ -219,6 +230,13 @@ describe("the Google package", () => {
       )
     );
     expect(daily).toEqual(new KeyUnusableError("out_of_credit", "google"));
+    const prepaid = await outcome(
+      apiError(
+        402,
+        '{"error":{"code":402,"message":"Your prepayment credits are depleted.","status":"RESOURCE_EXHAUSTED"}}'
+      )
+    );
+    expect(prepaid).toEqual(new KeyUnusableError("out_of_credit", "google"));
     const perMinute = await outcome(
       apiError(
         429,

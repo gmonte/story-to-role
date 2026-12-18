@@ -16,6 +16,7 @@ import {
   adminUserSchema,
   adminUsersSchema,
   courtesyGrantSchema,
+  courtesyKindSchema,
   creditSummarySchema,
 } from "./schemas/credits";
 import {
@@ -159,13 +160,13 @@ export const creditsRouter = createTRPCRouter({
         "credits",
         "POST",
         "/admin/courtesy-grants",
-        "Grants the paid plan to a user without a subscription (admin only)"
+        "Grants a subscription (credits or own key) to a user without payment (admin only)"
       )
     )
     .input(
       z.object({
         email: z.string().email(),
-        monthlyCredits: z.number().int().min(0).max(100_000),
+        kind: courtesyKindSchema,
         endsAt: z.coerce.date().nullable(),
       })
     )

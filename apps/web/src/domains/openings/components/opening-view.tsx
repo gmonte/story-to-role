@@ -429,6 +429,7 @@ function AnalysisProgress({ opening }: { opening: OpeningDetail }) {
         defaultMessage: "Reading the opening and checking your fit",
       })}
       current={opening.progress?.label ?? "reading"}
+      model={opening.progress?.model}
       steps={[
         {
           key: "reading",

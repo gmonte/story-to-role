@@ -39,6 +39,9 @@ export const findingCodes = {
   certificationFormat: "format",
   certificationStatus: "format",
   competencyLevel: "format",
+  // A note written among a level's names (“na Contrary”, “sei o que
+  // são”): it is lost, and the names after it read as that level's.
+  competencyNote: "format",
   unmarkedFigure: "content",
   markFormat: "content",
   missingNotDone: "content",
@@ -104,7 +107,7 @@ function whole(block: ProfileBlock) {
 
 // A tool or competency is a short name; a longer phrase, or one opening with
 // a connecting word, is prose around it.
-const maxNameWords = 3;
+const maxNameWords = 5;
 const proseStarts = new Set([
   "a",
   "o",
@@ -140,6 +143,20 @@ const proseStarts = new Set([
   "of",
   "some",
   "an",
+  // Notes about how a name is known, never a name: “sei o que são”,
+  // “quando usar”, “only in side projects”.
+  "quando",
+  "sei",
+  "que",
+  "como",
+  "onde",
+  "mas",
+  "só",
+  "apenas",
+  "when",
+  "how",
+  "only",
+  "but",
 ]);
 
 /**
@@ -153,6 +170,23 @@ export function splitNames(
   offset = 0,
   { anyLength = false }: { anyLength?: boolean } = {}
 ) {
+  return listPieces(text, offset, anyLength)
+    .filter((piece) => !piece.prose)
+    .map(({ name, from, to }) => ({ name, from, to }));
+}
+
+/**
+ * The pieces of a list that are prose rather than names (“na Contrary”,
+ * “sei o que são”, “quando usar”): splitNames leaves them out, so a note
+ * written among names is lost and the names after it read as listed.
+ */
+export function listProse(text: string, offset = 0) {
+  return listPieces(text, offset, false)
+    .filter((piece) => piece.prose)
+    .map(({ name, from, to }) => ({ name, from, to }));
+}
+
+function listPieces(text: string, offset: number, anyLength: boolean) {
   const parts: Array<{ text: string; start: number }> = [];
   let depth = 0;
   let start = 0;
@@ -166,7 +200,12 @@ export function splitNames(
     }
   }
 
-  const names: Array<{ name: string; from: number; to: number }> = [];
+  const names: Array<{
+    name: string;
+    from: number;
+    to: number;
+    prose: boolean;
+  }> = [];
   for (const part of parts) {
     let cursor = part.start;
     for (const piece of part.text.split(/\s+(?:e|and)\s+/)) {
@@ -181,10 +220,12 @@ export function splitNames(
         .trim();
       const words = name.split(/\s+/);
       if (!name) continue;
-      if (!anyLength && words.length > maxNameWords) continue;
-      if (!anyLength && proseStarts.has(words[0].toLowerCase())) continue;
+      const prose =
+        !anyLength &&
+        (words.length > maxNameWords ||
+          proseStarts.has(words[0].toLowerCase()));
       const from = offset + at + piece.indexOf(name);
-      names.push({ name, from, to: from + name.length });
+      names.push({ name, from, to: from + name.length, prose });
     }
   }
   return names;
@@ -468,6 +509,15 @@ function readCompetencies(structure: ProfileStructure, blocks: ProfileBlock[]) {
     const names = value
       ? splitNames(value.value, value.valueStart)
       : splitNames(labelled?.value ?? block.text, labelled?.valueStart ?? 0);
+    if (value) {
+      for (const note of listProse(value.value, value.valueStart)) {
+        findings.push(
+          finding("competencyNote", line, note, {
+            params: { note: note.name },
+          })
+        );
+      }
+    }
     for (const name of names) {
       competencies.push({ ...name, level, line });
     }

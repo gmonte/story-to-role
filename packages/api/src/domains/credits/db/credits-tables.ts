@@ -6,6 +6,7 @@ import { usersTable } from "@repo/api/domains/users/db/users-tables";
 import { createTable } from "@repo/api/utils/db/create-table";
 
 import type {
+  CourtesyKind,
   CreditEntryKind,
   CreditScope,
   CreditSource,
@@ -87,8 +88,9 @@ export const courtesyGrantsTable = createTable(
       .uuid()
       .notNull()
       .references(() => usersTable.id, { onDelete: "cascade" }),
-    // Courtesy credits each month (zero allowed).
-    monthlyCredits: d.integer().notNull(),
+    // Which subscription it grants without payment (billing spec,
+    // "Courtesy plan"): the credit one's monthly credits or the own-key one.
+    kind: d.text().$type<CourtesyKind>().notNull().default("credits"),
     endsAt: d.timestamp({ withTimezone: true }),
     endedAt: d.timestamp({ withTimezone: true }),
     grantedBy: d

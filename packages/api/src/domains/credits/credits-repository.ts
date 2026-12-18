@@ -158,7 +158,7 @@ export class CreditsRepository {
         id: courtesyGrantsTable.id,
         email: usersTable.email,
         fullName: usersTable.fullName,
-        monthlyCredits: courtesyGrantsTable.monthlyCredits,
+        kind: courtesyGrantsTable.kind,
         endsAt: courtesyGrantsTable.endsAt,
         endedAt: courtesyGrantsTable.endedAt,
         createdAt: courtesyGrantsTable.createdAt,

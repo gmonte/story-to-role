@@ -66,6 +66,9 @@ export const aiKeysTable = createTable(
     provider: d.text().$type<AiProvider>().notNull(),
     encryptedKey: d.text().notNull(),
     lastCharacters: d.text().notNull(),
+    // The key format's public prefix (`sk-ant-`, `AIza`, `AQ.`), shown with
+    // the last characters; null on keys saved before it was kept.
+    keyPrefix: d.text(),
     // Set when the provider refused the key or its credit ran out.
     status: d.text().$type<AiKeyStatus>().notNull().default("active"),
     statusChangedAt: d.timestamp({ withTimezone: true }),

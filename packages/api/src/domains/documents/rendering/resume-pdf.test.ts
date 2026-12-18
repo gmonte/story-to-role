@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { resumeText } from "../generation/resume-checks";
 import type { ResumeContent } from "../schemas/resume-content";
-import { fitToPages } from "./fit-to-pages";
+import { fitToPages, measurePages } from "./fit-to-pages";
 import { renderResumeFitted, renderResumePdf } from "./resume-pdf";
 
 const P1 = "00000000-0000-4000-8000-000000000001";
@@ -237,5 +237,33 @@ describe("rendering a resume PDF", () => {
     });
     expect(long.step).toBe(0);
     expect(long.pages).toBeGreaterThan(2);
+  }, 60_000);
+
+  it("counts a draft that prints on the limit with tighter spacing as within it", async () => {
+    // The first length that runs to a third page at the normal spacing.
+    let bullets = 40;
+    while (
+      (await renderResumePdf({ content: resume(bullets), language: "en-US" }))
+        .pages <= 2
+    ) {
+      bullets += 1;
+    }
+    expect(
+      await measurePages({
+        content: resume(bullets),
+        language: "en-US",
+        maxPages: 2,
+        estimate: 2.1,
+      })
+    ).toBe(2);
+    // Over the limit even at the tightest spacing: still over it.
+    expect(
+      await measurePages({
+        content: resume(bullets * 2),
+        language: "en-US",
+        maxPages: 2,
+        estimate: 2.4,
+      })
+    ).toBeGreaterThan(2);
   }, 60_000);
 });

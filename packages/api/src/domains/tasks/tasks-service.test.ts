@@ -10,6 +10,7 @@ import {
 
 import { tasksTable } from "./db/tasks-tables";
 import { runTask } from "./run-task";
+import { TasksRepository } from "./tasks-repository";
 import { TasksService } from "./tasks-service";
 
 vi.mock("@repo/api/tools/trigger/trigger-client", () => ({
@@ -111,6 +112,36 @@ describe("tasks", () => {
     expect(done.status).toBe("completed");
     expect(done.progress).toEqual({ step: 1, totalSteps: 1 });
     expect(done.finishedAt).toBeInstanceOf(Date);
+  });
+
+  it("keeps the model a task's AI runs on across its steps", async () => {
+    const db = await getTestDatabase();
+    const user = await createUser("ada@example.com");
+    const { task } = await new TasksService(db, fakeTrigger()).start({
+      userId: user.id,
+      type: "sample",
+    });
+    const tasks = new TasksRepository(db);
+
+    await runTask({ db, taskId: task.id, type: "sample" }, async (context) => {
+      await tasks.updateProgressModel({
+        taskId: task.id,
+        model: "gemini-4-hydrogen",
+      });
+      expect((await findTask(task.id)).progress).toEqual({
+        step: 0,
+        totalSteps: 1,
+        model: "gemini-4-hydrogen",
+      });
+      await context.reportProgress({ step: 2, totalSteps: 3, label: "x" });
+    });
+
+    expect((await findTask(task.id)).progress).toEqual({
+      step: 2,
+      totalSteps: 3,
+      label: "x",
+      model: "gemini-4-hydrogen",
+    });
   });
 
   it("refuses to run a task of another type", async () => {

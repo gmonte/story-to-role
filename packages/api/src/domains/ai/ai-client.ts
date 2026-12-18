@@ -46,6 +46,7 @@ export function createAiClient({
   providerPackage,
   researchPackage = () => Promise.resolve(providerPackage),
   neverIncludeFilter,
+  onModel,
 }: {
   db: DbClient;
   userId: string;
@@ -54,11 +55,31 @@ export function createAiClient({
   providerPackage: ProviderPackage;
   researchPackage?: () => Promise<ProviderPackage>;
   neverIncludeFilter?: NeverIncludeFilter;
+  // Told the model each call is about to run on, so the task can show it.
+  onModel?: (model: string) => Promise<void>;
 }): AiClient {
-  const guard = <R extends { system: string }>(request: R): R =>
+  const guard = <R extends { system: string; context?: string }>(
+    request: R
+  ): R =>
     neverIncludeFilter
-      ? { ...request, system: neverIncludeFilter.apply(request.system) }
+      ? {
+          ...request,
+          system: neverIncludeFilter.apply(request.system),
+          ...(request.context !== undefined && {
+            context: neverIncludeFilter.apply(request.context),
+          }),
+        }
       : request;
+
+  // The model a call runs on, reported once per change.
+  let lastModel: string | null = null;
+  async function announce(target: ProviderPackage, role: AiRole) {
+    const model = target.models[role];
+    if (!onModel || model === lastModel) return;
+    lastModel = model;
+    // Showing the model never fails the call.
+    await onModel(model).catch(() => undefined);
+  }
 
   async function recordUsage(
     purpose: string,
@@ -79,12 +100,14 @@ export function createAiClient({
 
   return {
     async generateText({ purpose, ...request }) {
+      await announce(providerPackage, request.role);
       const result = await providerPackage.generateText(guard(request));
       await recordUsage(purpose, request.role, result.usage);
       return result;
     },
 
     async generateObject({ purpose, ...request }) {
+      await announce(providerPackage, request.role);
       const call = async (maxTokens: number) => {
         try {
           const result = await providerPackage.generateObject(
@@ -111,6 +134,7 @@ export function createAiClient({
     },
 
     async runAgent({ purpose, ...request }) {
+      await announce(providerPackage, request.role);
       const result = await providerPackage.runAgent(guard(request));
       for (const usage of result.usages) {
         await recordUsage(purpose, request.role, usage);
@@ -120,6 +144,7 @@ export function createAiClient({
 
     async searchWeb({ purpose, ...request }) {
       const research = await researchPackage();
+      await announce(research, request.role);
       const result = await research.searchWeb(guard(request));
       for (const usage of result.usages) {
         await recordUsage(purpose, request.role, usage, research.provider);

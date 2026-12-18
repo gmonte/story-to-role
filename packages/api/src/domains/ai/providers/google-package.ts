@@ -40,11 +40,13 @@ export const googlePrices: Record<string, ModelPrice> = {
   "gemini-4-carbon": { input: 4, output: 20, cacheRead: 0.2 },
 };
 
-// The same per-role effort as the Anthropic package, in Gemini's levels.
+// Per-role effort in Gemini's levels. The maximum level stays at
+// Carbon's default, medium: at high it spent minutes and ~24k thinking
+// tokens on one resume-strategy call (owner's run, 2026-12-18).
 const thinkingLevelByRole = {
   classification: "low",
   writing: "medium",
-  maximum: "high",
+  maximum: "medium",
   research: "medium",
 } as const;
 
@@ -91,9 +93,12 @@ export function googleKeyError(caught: unknown) {
   ) {
     return new KeyUnusableError("refused", "google");
   }
+  // Prepaid credits run out with a 402 (Payment Required); a free tier's
+  // daily quota with a 429.
   if (
-    error.statusCode === 429 &&
-    /PerDay|per day|depleted|billing|prepay/i.test(body)
+    error.statusCode === 402 ||
+    (error.statusCode === 429 &&
+      /PerDay|per day|depleted|billing|prepay/i.test(body))
   ) {
     return new KeyUnusableError("out_of_credit", "google");
   }
@@ -133,7 +138,10 @@ export function createGooglePackage({
 
   const params = (request: AiTextRequest) => ({
     model: google(models[request.role]),
-    system: request.system,
+    // The shared material first: Gemini caches a repeated prefix by itself.
+    system: request.context
+      ? `${request.context}\n\n${request.system}`
+      : request.system,
     messages: request.messages,
     maxOutputTokens: request.maxTokens + thinkingRoom[request.role],
     providerOptions: {

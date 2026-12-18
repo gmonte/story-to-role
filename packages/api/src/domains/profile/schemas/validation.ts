@@ -78,6 +78,7 @@ export const profileValidationSchema = z.object({
       step: z.number(),
       totalSteps: z.number(),
       label: z.string().optional(),
+      model: z.string().optional(),
     })
     .nullable(),
   report: validationReportSchema.nullable(),

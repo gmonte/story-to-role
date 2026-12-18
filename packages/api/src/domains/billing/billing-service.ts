@@ -124,6 +124,10 @@ export class BillingService {
     const ownKey = price.product === "own_key";
     let replaces: string | null = null;
     if (subscribing) {
+      // A courtesy grant already gives a subscription without payment
+      // (billing spec, "Courtesy plan"); packs stay on sale.
+      const { kind } = await currentPlan(this.db, input.userId, new Date());
+      if (kind === "courtesy") throw new TRPCError({ code: "CONFLICT" });
       const current = await new BillingRepository(this.db).findLiveSubscription(
         input.userId,
         new Date()
@@ -135,8 +139,16 @@ export class BillingService {
         throw new TRPCError({ code: "CONFLICT" });
       }
     }
-    if (ownKey) {
-      if (!input.apiKey) throw new TRPCError({ code: "BAD_REQUEST" });
+    if (ownKey && !input.apiKey) {
+      // A key already saved (on the courtesy plan, say) opens it as well,
+      // unless its provider refused it.
+      const saved = await new AiKeysRepository(this.db).findActive(
+        input.userId
+      );
+      if (!saved || saved.status === "refused") {
+        throw new TRPCError({ code: "BAD_REQUEST" });
+      }
+    } else if (ownKey && input.apiKey) {
       await this.keys.store({
         userId: input.userId,
         provider: input.provider,

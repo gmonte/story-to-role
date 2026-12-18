@@ -40,6 +40,9 @@ export const taskProgressSchema = z.object({
   totalSteps: z.number().int().positive(),
   label: z.string().optional(),
   counts: z.record(z.string(), z.number()).optional(),
+  // The model the task's latest AI call runs on (its id, such as
+  // `gemini-4-hydrogen`), shown discreetly while it works.
+  model: z.string().optional(),
 });
 export type TaskProgress = z.infer<typeof taskProgressSchema>;
 

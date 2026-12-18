@@ -225,16 +225,24 @@ function writingRules(settings: GenerationSettings) {
   ].join("\n");
 }
 
+/**
+ * Every prompt of a resume's pipeline: the shared material first, as
+ * `context` (cached across the task's calls), then the call's own
+ * instructions as `system`, their words unchanged.
+ */
+export type ResumePrompt = { context: string; system: string };
+
 export function strategistPrompt(
   material: string,
   settings: GenerationSettings
-) {
-  return [
-    "You write a resume for one purpose (an opening, or a focus) from a person's career profile, which is the only source of facts. Choose the profile lines that best answer the purpose and draft the resume.",
-    writingRules(settings),
-    "",
-    material,
-  ].join("\n");
+): ResumePrompt {
+  return {
+    context: material,
+    system: [
+      "You write a resume for one purpose (an opening, or a focus) from a person's career profile, which is the only source of facts. Choose the profile lines that best answer the purpose and draft the resume.",
+      writingRules(settings),
+    ].join("\n"),
+  };
 }
 
 export function reviewerPrompt(input: {
@@ -245,25 +253,24 @@ export function reviewerPrompt(input: {
   maxPages: number;
   // The language the feedback is written in (the user's interface language).
   feedbackLanguage: string;
-}) {
-  return [
+}): ResumePrompt {
+  const system = [
     "You review a resume's coverage of its purpose (the opening's requirements, or the focus) against the profile it was written from.",
     "- coverage: one entry per requirement of the opening, named as written (for a focus, the aspects of it worth judging). strong: the resume shows it with a line the profile proves. partial: it touches it only indirectly. not_proven: the resume does not prove it, whether or not the profile could.",
     "- inconsistencies: each place where the resume states something the profile denies or doesn't support, as { quote, profileLine, kind }: quote is the exact passage of the resume, copied verbatim; profileLine is the profile's line it contradicts (or the one that shows the profile lacks it); kind is one of wrong_fact, wrong_figure, overstated_authorship, denied_or_unknown, wrong_nature, unsupported_tool, other (at most 8). None is the usual answer.",
     "IS a contradiction: a wrong fact (date, employer, title, city, education); a figure the profile doesn't have or states differently; overstated authorship (“led” where the profile says “took part”, or claiming what the profile attributes to someone else); something the profile says the person didn't do, or a result the profile says is unknown stated as certain; a wrong nature (a personal project presented as a job or position, an unlaunched project as launched); a tool or technology the profile doesn't mention in that context.",
     "NOT a contradiction (advice, or nothing): wording slightly stronger but compatible with the profile; an omitted caveat or detail (summarising isn't claiming); a faithful paraphrase; organisation (order, emphasis, section, length); language, spelling or untranslated fragments (code checks translation); coverage of the opening (it is in coverage).",
     "Doubt test: if someone who only knows the profile would read the sentence and say “that's not true”, it is a contradiction; if they'd say “true, but I'd put it differently”, it is advice.",
-    `- Write the advice in ${input.feedbackLanguage}; the requirements stay as the opening wrote them and quotes stay as the resume has them.`,
-    "- bullet format: advice also names each bullet (experience or project) that is off the format below (action, then impact or result, then how), saying what it lacks, only by rewording what the profile states.",
+    `- Write the advice and each fix in ${input.feedbackLanguage}; the requirements stay as the opening wrote them and quotes stay as the resume has them.`,
+    "- bulletFormat: each experience or project bullet off the format below (action, then impact or result, then how), as { quote, missing, fix }: quote is the bullet copied verbatim from the resume; missing lists what it lacks among action, result and how; fix says how to complete it, only by rewording what the profile states. A result the profile doesn't hold isn't missing: judge it by the hierarchy's lower levels (transformation, capability enabled, scope). None when every bullet follows the format.",
     bulletFormatRule,
     "- advice: what an editor can do to cover better what the profile already states, only by reordering and rewording (at most 8). Never suggest covering a gap, adding a fact, or claiming what the profile doesn't state.",
     `Estimated length: ${input.pages} pages (at most ${input.maxPages}).`,
     "",
     "The resume:",
     input.resume,
-    "",
-    input.material,
   ].join("\n");
+  return { context: input.material, system };
 }
 
 export function editorPrompt(input: {
@@ -275,8 +282,8 @@ export function editorPrompt(input: {
   dropped: DroppedLine[];
   forbiddenLines: string[];
   pages: number;
-}) {
-  return [
+}): ResumePrompt {
+  const system = [
     "You are the editor of a resume written from a person's career profile. Apply the review to the draft and return the whole revised resume: only reorder and reword, to cover better what the profile states. Never cover a gap.",
     writingRules(input.settings),
     "",
@@ -304,9 +311,8 @@ export function editorPrompt(input: {
     "",
     "The draft (JSON):",
     JSON.stringify(input.draft),
-    "",
-    input.material,
   ].join("\n");
+  return { context: input.material, system };
 }
 
 /**
@@ -317,8 +323,8 @@ export function adjusterPrompt(input: {
   material: string;
   settings: GenerationSettings;
   reference: ResumeContent;
-}) {
-  return [
+}): ResumePrompt {
+  const system = [
     "You adjust an existing resume of this person to a new purpose (an opening, or a focus). Change only: the order of each position's bullets, the order of the competencies, and the summary. Code keeps every other word of the resume as it is.",
     "Rules, enforced by code after you answer:",
     "- experience: for each position, bullet_ids lists the existing bullets' ids in the new order, first the ones that answer the purpose; code keeps the first ones within the limits below and never rewrites a bullet.",
@@ -352,7 +358,6 @@ export function adjusterPrompt(input: {
           return [];
       }
     }),
-    "",
-    input.material,
   ].join("\n");
+  return { context: input.material, system };
 }

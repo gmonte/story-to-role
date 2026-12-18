@@ -25,17 +25,24 @@ export function resolveView(
   return view && available.includes(view) ? view : "opening";
 }
 
-/** The pages a state lets the user open. */
+/**
+ * The pages a state lets the user open. The letter page needs the
+ * cover letter feature (the `cover-letter` flag).
+ */
 export function availableViews(input: {
   status: OpeningStatus;
   // An analyzed opening being checked again keeps its pages.
   rechecking?: boolean;
+  letterEnabled: boolean;
 }): readonly OpeningView[] {
-  if (input.rechecking) return openingViews;
+  const pages = input.letterEnabled
+    ? openingViews
+    : openingViews.filter((view) => view !== "letter");
+  if (input.rechecking) return pages;
   switch (input.status) {
     case "analyzed":
     case "closed":
-      return openingViews;
+      return pages;
     case "unanalyzed":
     case "processing":
     case "failed":
@@ -66,6 +73,8 @@ export type JourneyState = {
   resumeGenerating: boolean;
   letterVersions: number;
   letterGenerating: boolean;
+  /** The cover letter feature (the `cover-letter` flag) is on. */
+  letterEnabled: boolean;
   applicationStatus: ApplicationStatus | null;
 };
 
@@ -112,11 +121,11 @@ export function primaryAction(state: JourneyState): PrimaryAction | null {
     return "answer_questions";
   }
   // With no vacancy to answer, the letter is the document that matters.
-  if (state.kind === "unsolicited") {
+  if (state.kind === "unsolicited" && state.letterEnabled) {
     return state.letterVersions === 0 ? "write_letter" : "mark_applied";
   }
   if (state.resumeVersions === 0) return "generate_resume";
-  if (state.letterVersions === 0) return "write_letter";
+  if (state.letterEnabled && state.letterVersions === 0) return "write_letter";
   return "mark_applied";
 }
 

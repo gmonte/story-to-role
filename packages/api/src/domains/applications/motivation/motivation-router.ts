@@ -4,6 +4,7 @@ import { realtimeSubscriptionSchema } from "@repo/api/domains/tasks/schemas/task
 import { db } from "@repo/api/tools/db";
 import { ok, okSchema, openApiMeta } from "@repo/api/tools/openapi";
 import {
+  coverLetterProcedure,
   createTRPCRouter,
   rateLimited,
   userProcedure,
@@ -34,7 +35,7 @@ export const motivationRouter = createTRPCRouter({
       new MotivationService(db).get({ userId: ctx.userId, ...input })
     ),
 
-  start: userProcedure
+  start: coverLetterProcedure
     .use(rateLimited("taskStart"))
     .meta(
       openApiMeta(
@@ -57,7 +58,7 @@ export const motivationRouter = createTRPCRouter({
       new MotivationService(db).start({ userId: ctx.userId, ...input })
     ),
 
-  answer: userProcedure
+  answer: coverLetterProcedure
     // A chat answer: a person types, a script bursts.
     .use(rateLimited("chatMessage"))
     .meta(
@@ -79,7 +80,7 @@ export const motivationRouter = createTRPCRouter({
       new MotivationService(db).answer({ userId: ctx.userId, ...input })
     ),
 
-  skip: userProcedure
+  skip: coverLetterProcedure
     .meta(
       openApiMeta(
         "motivation",
@@ -95,7 +96,7 @@ export const motivationRouter = createTRPCRouter({
       return ok;
     }),
 
-  confirm: userProcedure
+  confirm: coverLetterProcedure
     .meta(
       openApiMeta(
         "motivation",

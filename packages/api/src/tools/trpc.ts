@@ -12,6 +12,7 @@ import { KeyUnusableError } from "../domains/ai/providers/provider-package";
 import { InsufficientCreditsError } from "../domains/credits/credit-ledger";
 import { UsersRepository } from "../domains/users/users-repository";
 import { db } from "./db";
+import { coverLetterFlag } from "./flags";
 import { getLocaleForContext } from "./intl/get-locale-for-context";
 import {
   upstashRateLimiter,
@@ -173,6 +174,32 @@ export async function isAdmin(clerkUserId: string) {
   const clerkUser = await (await clerkClient()).users.getUser(clerkUserId);
   return clerkUser.publicMetadata.role === "admin";
 }
+
+/**
+ * Rejects the call with FORBIDDEN while `flag` (a Vercel flag, evaluated
+ * for the signed-in user) is off. Hiding a feature in the interface is not
+ * enough: its procedures must refuse too.
+ */
+export function flagged(flag: () => Promise<boolean>) {
+  return t.middleware(async ({ ctx, next }) => {
+    if (!(await flag())) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: ctx.t.formatMessage({
+          defaultMessage: "This feature isn't available for your account.",
+        }),
+      });
+    }
+    return next();
+  });
+}
+
+/**
+ * The cover letter's procedures (writing it, the motivation interview and
+ * company research): refused while the `cover-letter` flag is off for the
+ * caller (issue #174).
+ */
+export const coverLetterProcedure = userProcedure.use(flagged(coverLetterFlag));
 
 /**
  * Rejects the call with TOO_MANY_REQUESTS once the user exceeds `name`'s

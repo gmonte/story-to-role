@@ -238,7 +238,7 @@ export class CreditsService {
   private async keyFunding(tx: DbClient, userId: string, now: Date) {
     const { kind } = await currentPlan(tx, userId, now);
     if (!planUsesKey(kind)) return null;
-    const key = await new AiKeysRepository(tx).findByUserId(userId);
+    const key = await new AiKeysRepository(tx).findActive(userId);
     if (!key) return null;
     const { start: monthStart } = billingMonth(now);
     const usage = await new AiUsageRepository(tx).keyFundedUsageSince(

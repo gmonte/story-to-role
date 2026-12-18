@@ -114,7 +114,7 @@ describe("AI client", () => {
       userId: user.id,
       funding: "credits",
       providerPackage: gemini.providerPackage,
-      researchPackage: anthropic.providerPackage,
+      researchPackage: () => Promise.resolve(anthropic.providerPackage),
     });
 
     await ai.searchWeb({ ...request, role: "research", maxSearches: 3 });

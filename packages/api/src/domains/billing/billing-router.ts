@@ -7,6 +7,7 @@ import {
   rateLimited,
   userProcedure,
 } from "@repo/api/tools/trpc";
+import { aiProviderSchema } from "@repo/api/domains/ai/schemas/ai-keys";
 import { getBaseUrl } from "@repo/common/utils/get-base-url";
 
 import { BillingService } from "./billing-service";
@@ -46,6 +47,8 @@ export const billingRouter = createTRPCRouter({
       z.object({
         product: checkoutProductSchema,
         apiKey: z.string().trim().min(20).max(300).optional(),
+        // The key's provider (ADR 0015); Anthropic when left out.
+        provider: aiProviderSchema.optional(),
         currency: currencySchema,
       })
     )
@@ -55,6 +58,7 @@ export const billingRouter = createTRPCRouter({
         userId: ctx.userId,
         product: input.product,
         apiKey: input.apiKey,
+        provider: input.provider,
         currency: input.currency,
         baseUrl: getBaseUrl(),
       })

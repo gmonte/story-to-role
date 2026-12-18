@@ -11,6 +11,7 @@ import {
   revokeLots,
 } from "@repo/api/domains/credits/credit-ledger";
 import { AiKeysService } from "@repo/api/domains/ai/ai-keys-service";
+import type { AiProvider } from "@repo/api/domains/ai/providers/providers";
 import {
   currentPlan,
   planUsesKey,
@@ -114,6 +115,7 @@ export class BillingService {
     userId: string;
     product: CheckoutProduct;
     apiKey?: string;
+    provider?: AiProvider;
     currency: Currency;
     baseUrl: string;
   }) {
@@ -135,7 +137,11 @@ export class BillingService {
     }
     if (ownKey) {
       if (!input.apiKey) throw new TRPCError({ code: "BAD_REQUEST" });
-      await this.keys.store({ userId: input.userId, apiKey: input.apiKey });
+      await this.keys.store({
+        userId: input.userId,
+        provider: input.provider,
+        apiKey: input.apiKey,
+      });
     }
     // A switch keeps the currency of the subscription it replaces: one
     // customer's subscriptions share a currency.
@@ -565,7 +571,7 @@ export class BillingService {
         (plan === "credits" || !isLiveSubscription(status));
       const { kind } = await currentPlan(tx, userId, now);
       if (leftOwnKey && !planUsesKey(kind)) {
-        await new AiKeysRepository(tx).delete(userId);
+        await new AiKeysRepository(tx).deleteAll(userId);
       }
     });
   }
@@ -609,7 +615,7 @@ export class BillingService {
     if (billingCatalog.prices[product.data].product !== "own_key") return;
     await this.db.transaction(async (tx) => {
       const { kind } = await currentPlan(tx, userId, new Date());
-      if (!planUsesKey(kind)) await new AiKeysRepository(tx).delete(userId);
+      if (!planUsesKey(kind)) await new AiKeysRepository(tx).deleteAll(userId);
     });
   }
 

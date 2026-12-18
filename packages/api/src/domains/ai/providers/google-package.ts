@@ -89,13 +89,13 @@ export function googleKeyError(caught: unknown) {
     error.statusCode === 403 ||
     /API_KEY_INVALID|API key not valid|API key expired/i.test(body)
   ) {
-    return new KeyUnusableError("refused");
+    return new KeyUnusableError("refused", "google");
   }
   if (
     error.statusCode === 429 &&
     /PerDay|per day|depleted|billing|prepay/i.test(body)
   ) {
-    return new KeyUnusableError("out_of_credit");
+    return new KeyUnusableError("out_of_credit", "google");
   }
   return null;
 }
@@ -111,7 +111,7 @@ function withKeyErrors(target: ProviderPackage): ProviderPackage {
   };
   return {
     ...target,
-    validateKey: () => attempt(() => target.validateKey()),
+    validateKey: (role) => attempt(() => target.validateKey(role)),
     generateText: (request) => attempt(() => target.generateText(request)),
     generateObject: (request) => attempt(() => target.generateObject(request)),
     runAgent: (request) => attempt(() => target.runAgent(request)),
@@ -147,10 +147,10 @@ export function createGooglePackage({
     provider: "google",
     models,
 
-    async validateKey() {
-      // One output token on the cheapest model proves the key works.
+    async validateKey(role = "classification") {
+      // One output token proves the key works on the role's model.
       await generateText({
-        model: google(models.classification),
+        model: google(models[role]),
         maxOutputTokens: 1,
         prompt: "Hi",
         maxRetries: 0,

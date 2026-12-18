@@ -211,14 +211,14 @@ describe("the Google package", () => {
         '{"error":{"status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}'
       )
     );
-    expect(refused).toEqual(new KeyUnusableError("refused"));
+    expect(refused).toEqual(new KeyUnusableError("refused", "google"));
     const daily = await outcome(
       apiError(
         429,
         '{"error":{"message":"Quota exceeded for metric generate_content_free_tier_requests, limit: GenerateRequestsPerDayPerProjectPerModel"}}'
       )
     );
-    expect(daily).toEqual(new KeyUnusableError("out_of_credit"));
+    expect(daily).toEqual(new KeyUnusableError("out_of_credit", "google"));
     const perMinute = await outcome(
       apiError(
         429,
@@ -239,7 +239,7 @@ describe("the Google package", () => {
         ],
       })
     );
-    expect(retried).toEqual(new KeyUnusableError("out_of_credit"));
+    expect(retried).toEqual(new KeyUnusableError("out_of_credit", "google"));
   });
 
   it("has no web search: research runs on another package", async () => {

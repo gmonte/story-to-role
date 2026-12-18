@@ -44,7 +44,7 @@ export function createAiClient({
   taskId,
   funding,
   providerPackage,
-  researchPackage = providerPackage,
+  researchPackage = () => Promise.resolve(providerPackage),
   neverIncludeFilter,
 }: {
   db: DbClient;
@@ -52,7 +52,7 @@ export function createAiClient({
   taskId?: string;
   funding: AiFunding;
   providerPackage: ProviderPackage;
-  researchPackage?: ProviderPackage;
+  researchPackage?: () => Promise<ProviderPackage>;
   neverIncludeFilter?: NeverIncludeFilter;
 }): AiClient {
   const guard = <R extends { system: string }>(request: R): R =>
@@ -119,14 +119,10 @@ export function createAiClient({
     },
 
     async searchWeb({ purpose, ...request }) {
-      const result = await researchPackage.searchWeb(guard(request));
+      const research = await researchPackage();
+      const result = await research.searchWeb(guard(request));
       for (const usage of result.usages) {
-        await recordUsage(
-          purpose,
-          request.role,
-          usage,
-          researchPackage.provider
-        );
+        await recordUsage(purpose, request.role, usage, research.provider);
       }
       return result;
     },

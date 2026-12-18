@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, unique } from "drizzle-orm/pg-core";
+import { index, unique, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { tasksTable } from "@repo/api/domains/tasks/db/tasks-tables";
 import { usersTable } from "@repo/api/domains/users/db/users-tables";
@@ -8,6 +8,7 @@ import { createTable } from "@repo/api/utils/db/create-table";
 import type { AiFunding } from "../ai-funding";
 import type { AiKeyStatus } from "../schemas/ai-keys";
 import type { AiRole } from "../providers/provider-package";
+import type { AiProvider } from "../providers/providers";
 
 /**
  * One row per AI call, with its token usage: what credit settlement and
@@ -62,12 +63,22 @@ export const aiKeysTable = createTable(
       .uuid()
       .notNull()
       .references(() => usersTable.id, { onDelete: "cascade" }),
-    provider: d.text().$type<"anthropic">().notNull(),
+    provider: d.text().$type<AiProvider>().notNull(),
     encryptedKey: d.text().notNull(),
     lastCharacters: d.text().notNull(),
     // Set when the provider refused the key or its credit ran out.
     status: d.text().$type<AiKeyStatus>().notNull().default("active"),
     statusChangedAt: d.timestamp({ withTimezone: true }),
+    // The key the user's key-funded calls run on: one per user (ADR 0015).
+    active: d.boolean().notNull().default(true),
+    // False when the provider refused the maximum level's model on this key
+    // (a Gemini free-tier key has no Carbon): that level is off for it.
+    maximumAvailable: d.boolean().notNull().default(true),
   }),
-  (t) => [unique("ai_keys_user_id_provider_unique").on(t.userId, t.provider)]
+  (t) => [
+    unique("ai_keys_user_id_provider_unique").on(t.userId, t.provider),
+    uniqueIndex("ai_keys_user_id_active_unique")
+      .on(t.userId)
+      .where(sql`${t.active}`),
+  ]
 );

@@ -411,3 +411,47 @@ Acceptance:
 Acceptance:
 
 - [x] A point sent to the profile appears as a pending suggestion; after accepting and publishing, a new resume can use it.
+
+## Gemini
+
+Google's Gemini as a second certified provider, chosen per account (ADR 0015, [ai-platform.md](./specs/ai-platform.md#stack-languages-and-ai-providers)). Owner decisions: the admin picks the default provider and may assign another to a user; a user with keys from both providers picks the active one; when it stops working the task offers the other key, never switching by itself; free-tier Gemini keys are accepted with a warning; "Sign in with Google" stays a future step. Same rules as the other slices: one PR per slice to `staging`, merged after its checks, then tagged.
+
+### G1: Nothing outside the package names a provider
+
+- The provider and models of a call come from the resolved package everywhere: the career chat's orchestrator (`agent-turn.ts`) stops importing `anthropicModels` and recording `provider: "anthropic"`, and `resolveAiFunding` picks the package through one selector (still Anthropic only).
+- Prices and per-action calibration are kept per package, keyed by provider and model; unknown models are still priced as the dearest.
+- Still only Anthropic; behaviour unchanged.
+
+Acceptance:
+
+- [ ] With a fake second package registered in tests, a credit-funded chat turn and a task run entirely on it and record its provider and models in `ai_usage`.
+
+### G2: The Google package
+
+- `google-package.ts` implements the provider package on the Gemini API (thinking levels per role, response schemas, function calling, Grounding with Google Search for research), with its key errors mapped to refused and out of credit, and the chat's language model through the AI SDK's Google provider. Models per role and their prices chosen and recorded in the spec.
+- Certification: the shared tests pass on each role's model; Grounding's display terms checked; the landing and FAQ name the tested integrations.
+
+Acceptance:
+
+- [ ] Unit tests (mocked at the SDK boundary) cover text, structured output, a tool loop, a search with sources, a truncated answer and each key error.
+- [ ] A manual run with a real Gemini key imports a resume, answers in the profile agent, checks a fit and generates a resume.
+
+### G3: Default and assigned provider
+
+- A system setting holds the default provider; a nullable column on the user holds the assigned provider. The admin page changes the default and, on the users list, assigns or clears a user's provider; only certified packages with a price table are offered.
+- Credit-funded calls (the topic gate included) and the product's own calls follow the user's assigned provider, else the default.
+
+Acceptance:
+
+- [ ] With Google as default and Anthropic assigned to one user, that user's fit check runs on Anthropic and another user's on Google, each settled with its own package's cost.
+
+### G4: The user's Gemini key and the active key
+
+- The own-key section accepts a Gemini key (validated with a minimal call), shows the free-tier warning when saving it, and lists one key per provider with a choice of the active key; the own-key Checkout accepts either provider.
+- One key can be removed while another stays; the last only after cancelling. A task whose active key fails offers "Finish with the other key" beside "Finish with credits"; choosing it makes that key active.
+- The privacy notice names Google and the free-tier terms.
+
+Acceptance:
+
+- [ ] A user with both keys switches the active key and the next task runs on the other provider.
+- [ ] With the active key out of credit and the other working, the stopped task finishes on the other key after confirmation, never by itself.

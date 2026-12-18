@@ -218,6 +218,18 @@ _Avoid_: Per-job override, exception rule
 A certified mapping of every AI role in the pipeline to one provider's models.
 _Avoid_: Model list, preset, integration
 
+**Default provider**:
+The provider whose package StoryToRole's key uses for every user without an assigned provider, chosen by the admin.
+_Avoid_: Global provider, system model
+
+**Assigned provider**:
+The provider the admin set for one user, used instead of the default provider for the calls StoryToRole pays for.
+_Avoid_: Per-user provider, provider override
+
+**Active key**:
+The one of a user's own keys that pays for their key-funded calls, chosen by the user when they saved keys from more than one provider.
+_Avoid_: Primary key, selected key, current key
+
 ## Plans and usage
 
 **Plan**:

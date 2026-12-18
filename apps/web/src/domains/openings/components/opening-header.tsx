@@ -48,6 +48,7 @@ import { useCredits } from "~/domains/credits/hooks/use-credits";
 import { useDownloadZip } from "~/domains/documents/components/download-zip-button";
 import { useOpeningDocuments } from "~/domains/documents/hooks/use-opening-documents";
 import { useTRPC } from "~/tools/trpc/client";
+import { useFeatures } from "~/domains/workspace/components/features-provider";
 import { CoverageScoreBadge } from "~/domains/documents/components/coverage-score";
 import { useSelectedVersion } from "~/domains/documents/hooks/use-selected-version";
 import { ApplicationStatusBadge } from "~/domains/applications/components/application-status-badge";
@@ -68,6 +69,7 @@ import { DeleteOpeningDialog } from "./delete-opening-dialog";
 
 /** The documents of an opening the header and the steps both read. */
 export function useOpeningJourney(openingId: string, opening: OpeningDetail) {
+  const { coverLetter: letterEnabled } = useFeatures();
   const documents = useOpeningDocuments(openingId);
   const resume = documents.data?.documents.find((d) => d.kind === "resume");
   const letter = documents.data?.documents.find(
@@ -84,6 +86,7 @@ export function useOpeningJourney(openingId: string, opening: OpeningDetail) {
     application,
     resumeGenerating: generating(resume),
     letterGenerating: generating(letter),
+    letterEnabled,
     tone: application?.tone ?? opening.suggestedTone ?? "your_style",
     language: opening.language ?? "en-US",
     action: primaryAction({
@@ -95,11 +98,13 @@ export function useOpeningJourney(openingId: string, opening: OpeningDetail) {
       resumeGenerating: generating(resume),
       letterVersions: letter?.versions.length ?? 0,
       letterGenerating: generating(letter),
+      letterEnabled,
       applicationStatus: opening.applicationStatus,
     }),
     views: availableViews({
       status: opening.status,
       rechecking: isRecheck(opening),
+      letterEnabled,
     }),
   };
 }
@@ -169,34 +174,38 @@ export function OpeningHeader({
   };
   const switcher = journey.views.length > 1 && (
     <nav className="-mb-px flex [scrollbar-width:none] items-end gap-6 overflow-x-auto [&::-webkit-scrollbar]:hidden">
-      {openingViews.map((step) => {
-        const enabled = journey.views.includes(step);
-        const active = view === step;
-        const hint = stepHints[step];
-        return (
-          <button
-            key={step}
-            type="button"
-            disabled={!enabled}
-            aria-current={active ? "page" : undefined}
-            onClick={() => setView(step)}
-            className={cn(
-              "text-muted-foreground flex shrink-0 items-center gap-2 border-b-2 border-transparent px-1 py-2.5 text-sm transition-colors max-sm:min-h-11",
-              enabled && "hover:text-foreground",
-              !enabled && "opacity-50",
-              active && "text-foreground border-foreground font-medium"
-            )}
-          >
-            {stepIcons[step]}
-            {stepLabels[step]}
-            {hint !== "" && hint !== undefined && (
-              <span className="bg-secondary text-secondary-foreground rounded-sm px-1.5 font-mono text-[11px] font-medium">
-                {hint}
-              </span>
-            )}
-          </button>
-        );
-      })}
+      {openingViews
+        // A page the state keeps closed shows disabled; the letter, while
+        // its flag is off, doesn't show at all.
+        .filter((step) => step !== "letter" || journey.letterEnabled)
+        .map((step) => {
+          const enabled = journey.views.includes(step);
+          const active = view === step;
+          const hint = stepHints[step];
+          return (
+            <button
+              key={step}
+              type="button"
+              disabled={!enabled}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setView(step)}
+              className={cn(
+                "text-muted-foreground flex shrink-0 items-center gap-2 border-b-2 border-transparent px-1 py-2.5 text-sm transition-colors max-sm:min-h-11",
+                enabled && "hover:text-foreground",
+                !enabled && "opacity-50",
+                active && "text-foreground border-foreground font-medium"
+              )}
+            >
+              {stepIcons[step]}
+              {stepLabels[step]}
+              {hint !== "" && hint !== undefined && (
+                <span className="bg-secondary text-secondary-foreground rounded-sm px-1.5 font-mono text-[11px] font-medium">
+                  {hint}
+                </span>
+              )}
+            </button>
+          );
+        })}
     </nav>
   );
   const sideTrigger = sideButton && (

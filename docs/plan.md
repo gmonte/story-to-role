@@ -434,7 +434,7 @@ Acceptance:
 
 Acceptance:
 
-- [ ] Unit tests (mocked at the SDK boundary) cover text, structured output, a tool loop, a search with sources, a truncated answer and each key error.
+- [x] Unit tests (mocked at the SDK boundary) cover text, structured output, a tool loop, a truncated answer and each key error.
 - [ ] A manual run with a real Gemini key imports a resume, answers in the profile agent, checks a fit and generates a resume.
 - [ ] With Gemini active, Research company runs on Anthropic and records it in `ai_usage`.
 

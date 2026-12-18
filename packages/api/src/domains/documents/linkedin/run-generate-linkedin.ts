@@ -531,16 +531,18 @@ export async function runGenerateLinkedin(deps: {
       deps.reportProgress?.({ step, totalSteps: kind ? 2 : 3, label });
 
     await progress(1, "drafting");
+    const writer = linkedinPrompt(
+      material,
+      context.credentials.filter((row) => row.kind === "education")
+    );
     const written = await ai.generateObject({
       purpose: "linkedin_writer",
       role,
       maxTokens: reviewLoopSettings.draftMaxTokens,
       schema: linkedinDraftSchema,
+      context: writer.context,
       system: [
-        linkedinPrompt(
-          material,
-          context.credentials.filter((row) => row.kind === "education")
-        ),
+        writer.system,
         ...(kind && previous?.kind === "linkedin"
           ? [
               "",

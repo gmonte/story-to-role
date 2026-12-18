@@ -138,6 +138,27 @@ describe("prompts", () => {
       adjusterPrompt({ material: "m", settings, reference: resume }),
       linkedinPrompt("m", []),
     ];
-    for (const prompt of prompts) expect(prompt).toContain(bulletFormatRule);
+    for (const prompt of prompts) {
+      expect(prompt.system).toContain(bulletFormatRule);
+    }
+  });
+
+  it("put the shared material first, the same for every call, for the cache", () => {
+    const prompts = [
+      strategistPrompt("material", settings),
+      reviewerPrompt({
+        material: "material",
+        resume: "r",
+        pages: 1,
+        maxPages: 2,
+        feedbackLanguage: "English",
+      }),
+      adjusterPrompt({ material: "material", settings, reference: resume }),
+      linkedinPrompt("material", []),
+    ];
+    for (const prompt of prompts) {
+      expect(prompt.context).toBe("material");
+      expect(prompt.system).not.toContain("material\n");
+    }
   });
 });

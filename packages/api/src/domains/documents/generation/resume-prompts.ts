@@ -225,16 +225,24 @@ function writingRules(settings: GenerationSettings) {
   ].join("\n");
 }
 
+/**
+ * Every prompt of a resume's pipeline: the shared material first, as
+ * `context` (cached across the task's calls), then the call's own
+ * instructions as `system`, their words unchanged.
+ */
+export type ResumePrompt = { context: string; system: string };
+
 export function strategistPrompt(
   material: string,
   settings: GenerationSettings
-) {
-  return [
-    "You write a resume for one purpose (an opening, or a focus) from a person's career profile, which is the only source of facts. Choose the profile lines that best answer the purpose and draft the resume.",
-    writingRules(settings),
-    "",
-    material,
-  ].join("\n");
+): ResumePrompt {
+  return {
+    context: material,
+    system: [
+      "You write a resume for one purpose (an opening, or a focus) from a person's career profile, which is the only source of facts. Choose the profile lines that best answer the purpose and draft the resume.",
+      writingRules(settings),
+    ].join("\n"),
+  };
 }
 
 export function reviewerPrompt(input: {
@@ -245,8 +253,8 @@ export function reviewerPrompt(input: {
   maxPages: number;
   // The language the feedback is written in (the user's interface language).
   feedbackLanguage: string;
-}) {
-  return [
+}): ResumePrompt {
+  const system = [
     "You review a resume's coverage of its purpose (the opening's requirements, or the focus) against the profile it was written from.",
     "- coverage: one entry per requirement of the opening, named as written (for a focus, the aspects of it worth judging). strong: the resume shows it with a line the profile proves. partial: it touches it only indirectly. not_proven: the resume does not prove it, whether or not the profile could.",
     "- inconsistencies: each place where the resume states something the profile denies or doesn't support, as { quote, profileLine, kind }: quote is the exact passage of the resume, copied verbatim; profileLine is the profile's line it contradicts (or the one that shows the profile lacks it); kind is one of wrong_fact, wrong_figure, overstated_authorship, denied_or_unknown, wrong_nature, unsupported_tool, other (at most 8). None is the usual answer.",
@@ -261,9 +269,8 @@ export function reviewerPrompt(input: {
     "",
     "The resume:",
     input.resume,
-    "",
-    input.material,
   ].join("\n");
+  return { context: input.material, system };
 }
 
 export function editorPrompt(input: {
@@ -275,8 +282,8 @@ export function editorPrompt(input: {
   dropped: DroppedLine[];
   forbiddenLines: string[];
   pages: number;
-}) {
-  return [
+}): ResumePrompt {
+  const system = [
     "You are the editor of a resume written from a person's career profile. Apply the review to the draft and return the whole revised resume: only reorder and reword, to cover better what the profile states. Never cover a gap.",
     writingRules(input.settings),
     "",
@@ -304,9 +311,8 @@ export function editorPrompt(input: {
     "",
     "The draft (JSON):",
     JSON.stringify(input.draft),
-    "",
-    input.material,
   ].join("\n");
+  return { context: input.material, system };
 }
 
 /**
@@ -317,8 +323,8 @@ export function adjusterPrompt(input: {
   material: string;
   settings: GenerationSettings;
   reference: ResumeContent;
-}) {
-  return [
+}): ResumePrompt {
+  const system = [
     "You adjust an existing resume of this person to a new purpose (an opening, or a focus). Change only: the order of each position's bullets, the order of the competencies, and the summary. Code keeps every other word of the resume as it is.",
     "Rules, enforced by code after you answer:",
     "- experience: for each position, bullet_ids lists the existing bullets' ids in the new order, first the ones that answer the purpose; code keeps the first ones within the limits below and never rewrites a bullet.",
@@ -352,7 +358,6 @@ export function adjusterPrompt(input: {
           return [];
       }
     }),
-    "",
-    input.material,
   ].join("\n");
+  return { context: input.material, system };
 }

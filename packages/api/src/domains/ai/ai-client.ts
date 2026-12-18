@@ -58,9 +58,17 @@ export function createAiClient({
   // Told the model each call is about to run on, so the task can show it.
   onModel?: (model: string) => Promise<void>;
 }): AiClient {
-  const guard = <R extends { system: string }>(request: R): R =>
+  const guard = <R extends { system: string; context?: string }>(
+    request: R
+  ): R =>
     neverIncludeFilter
-      ? { ...request, system: neverIncludeFilter.apply(request.system) }
+      ? {
+          ...request,
+          system: neverIncludeFilter.apply(request.system),
+          ...(request.context !== undefined && {
+            context: neverIncludeFilter.apply(request.context),
+          }),
+        }
       : request;
 
   // The model a call runs on, reported once per change.

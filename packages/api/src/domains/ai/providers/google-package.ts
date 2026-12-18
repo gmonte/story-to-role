@@ -135,7 +135,10 @@ export function createGooglePackage({
 
   const params = (request: AiTextRequest) => ({
     model: google(models[request.role]),
-    system: request.system,
+    // The shared material first: Gemini caches a repeated prefix by itself.
+    system: request.context
+      ? `${request.context}\n\n${request.system}`
+      : request.system,
     messages: request.messages,
     maxOutputTokens: request.maxTokens + thinkingRoom[request.role],
     providerOptions: {

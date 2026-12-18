@@ -71,13 +71,25 @@ export function fakeProviderPackage(
 
   const validateKey = vi.fn((_role?: AiRole) => Promise.resolve());
 
+  // The mocks see the whole prompt in one `system`: the call's
+  // instructions, then the shared material (`context`). Real packages send
+  // the material first, for the cache; scripts here tell calls apart by
+  // how their instructions start.
+  const whole = <R extends { context?: string; system: string }>({
+    context,
+    ...request
+  }: R) =>
+    ({
+      ...request,
+      system: context ? `${request.system}\n\n${context}` : request.system,
+    }) as unknown as R;
   const providerPackage: ProviderPackage = {
     ...as,
     validateKey,
-    generateObject,
-    generateText,
-    runAgent,
-    searchWeb,
+    generateObject: (request) => generateObject(whole(request)),
+    generateText: (request) => generateText(whole(request)),
+    runAgent: (request) => runAgent(whole(request)),
+    searchWeb: (request) => searchWeb(whole(request)),
   };
   return {
     providerPackage,

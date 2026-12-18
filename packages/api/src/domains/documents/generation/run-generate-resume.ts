@@ -284,7 +284,7 @@ export async function runGenerateResume(deps: {
         role,
         maxTokens: reviewLoopSettings.draftMaxTokens,
         schema: adjustDraftSchema,
-        system: adjusterPrompt({ material, settings, reference }),
+        ...adjusterPrompt({ material, settings, reference }),
         messages: [{ role: "user", content: "Adjust the resume." }],
       });
       if (!object) throw new Error("The adjuster returned no draft");
@@ -295,7 +295,7 @@ export async function runGenerateResume(deps: {
         role,
         maxTokens: reviewLoopSettings.draftMaxTokens,
         schema: resumeDraftSchema,
-        system: strategistPrompt(material, settings),
+        ...strategistPrompt(material, settings),
         messages: [{ role: "user", content: "Write the resume." }],
       });
       if (!first.object) throw new Error("The strategist returned no draft");
@@ -329,7 +329,7 @@ export async function runGenerateResume(deps: {
             role,
             maxTokens: reviewLoopSettings.draftMaxTokens,
             schema: resumeDraftSchema,
-            system: editorPrompt({
+            ...editorPrompt({
               material,
               settings,
               draft,

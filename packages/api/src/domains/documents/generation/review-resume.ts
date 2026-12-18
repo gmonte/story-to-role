@@ -70,7 +70,7 @@ export async function judgeResume(input: {
     role: "writing",
     maxTokens: reviewLoopSettings.reviewMaxTokens,
     schema: reviewSchema,
-    system: reviewerPrompt({
+    ...reviewerPrompt({
       material: input.material,
       resume: resumeText(input.content),
       pages: input.pages,

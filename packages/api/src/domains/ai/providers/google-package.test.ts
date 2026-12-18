@@ -117,6 +117,17 @@ describe("the Google package", () => {
     });
   });
 
+  it("sends the shared material before the call's instructions", async () => {
+    answers = [{ text: "ok" }];
+    await ai.generateText({
+      ...base,
+      role: "writing",
+      context: "The profile.",
+      system: "Write.",
+    });
+    expect(JSON.stringify(calls[0])).toContain("The profile.\\n\\nWrite.");
+  });
+
   it("answers a structured request, or null when it doesn't match", async () => {
     const schema = z.object({ ok: z.boolean() });
     answers = [{ text: '{"ok":true}' }, { text: '{"nope":1}' }];

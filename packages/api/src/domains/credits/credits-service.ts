@@ -248,8 +248,12 @@ export class CreditsService {
   private async keyFunding(tx: DbClient, userId: string, now: Date) {
     const { kind } = await currentPlan(tx, userId, now);
     if (!planUsesKey(kind)) return null;
-    const key = await new AiKeysRepository(tx).findActive(userId);
+    const keys = new AiKeysRepository(tx);
+    const key = await keys.findActive(userId);
     if (!key) return null;
+    const other = (await keys.listByUserId(userId)).find(
+      (row) => !row.active && row.status === "active"
+    );
     const { start: monthStart } = billingMonth(now);
     const usage = await new AiUsageRepository(tx).keyFundedUsageSince(
       userId,
@@ -266,6 +270,9 @@ export class CreditsService {
         (await decideFunding(tx, { userId, cap: 1, scope: "any", now })) ===
         "key",
       spentThisMonthUsd: Math.round(usdForUsage(usage) * 100) / 100,
+      provider: key.provider,
+      maximumAvailable: key.maximumAvailable,
+      otherKey: other ? { provider: other.provider } : null,
     };
   }
 

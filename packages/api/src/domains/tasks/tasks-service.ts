@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 
 import type { AiFunding } from "@repo/api/domains/ai/ai-funding";
+import { AiKeysRepository } from "@repo/api/domains/ai/ai-keys-repository";
 import { AiKeysService } from "@repo/api/domains/ai/ai-keys-service";
 import { decideFunding } from "@repo/api/domains/credits/credit-funding";
 import {
@@ -103,6 +104,7 @@ export class TasksService {
           scope,
           now,
           keep,
+          research: input.type === "research_company",
         });
         // The user's key pays: credits don't limit them.
         if (funding === "key") return;
@@ -179,7 +181,16 @@ export class TasksService {
           scope,
           now,
           keep,
+          research: input.type === "research_company",
         });
+        // The maximum writing level needs its model on the key that pays
+        // (a Gemini free-tier key has no Carbon): the interface hides it.
+        if (input.hints?.maximum && funding === "key") {
+          const key = await new AiKeysRepository(tx).findActive(input.userId);
+          if (key && !key.maximumAvailable) {
+            throw new TRPCError({ code: "PRECONDITION_FAILED" });
+          }
+        }
         const repository = new TasksRepository(tx);
         // A document operation keeps its kinds: deleting the document
         // deletes the generation the subject points to.

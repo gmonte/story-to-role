@@ -41,6 +41,7 @@ import { useDocumentLabels } from "../hooks/use-document-labels";
 import { useDocumentSettings } from "../hooks/use-document-settings";
 import { useRefreshDocuments } from "../hooks/use-opening-documents";
 import { PublishProfileNotice } from "./document-settings";
+import { useWritingLevels } from "../hooks/use-writing-levels";
 
 const languages: OutputLanguage[] = ["en-US", "pt-BR"];
 const tones: Tone[] = ["your_style", "formal", "direct", "warm", "technical"];
@@ -97,6 +98,7 @@ function LinkedinForm({
     defaultLanguage ?? (t.locale === "pt-BR" ? "pt-BR" : "en-US")
   );
   const [writingLevel, setWritingLevel] = useState<WritingLevel>("standard");
+  const writingLevels = useWritingLevels();
   const [tone, setTone] = useState<Tone>(defaultTone);
   // Only whether the profile is published: a LinkedIn text takes no
   // document settings (every position, 3 to 4 bullets, no page limit).
@@ -166,7 +168,7 @@ function LinkedinForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(["standard", "maximum"] as const).map((option) => (
+              {writingLevels.map((option) => (
                 <SelectItem key={option} value={option}>
                   {labels.writingLevel(option)}
                 </SelectItem>

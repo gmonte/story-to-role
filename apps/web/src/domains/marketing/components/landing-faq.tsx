@@ -74,7 +74,7 @@ export async function LandingFaq({ locale }: { locale: Locale }) {
       answer: t.formatMessage(
         {
           defaultMessage:
-            "Yes, with the own-key subscription, for {price} a month: your Anthropic key pays for the AI instead of credits, and a key from a Claude Max or Team organization uses that plan's monthly API credits. If your key stops working, credit packs finish the job.",
+            "Yes, with the own-key subscription, for {price} a month: your Anthropic or Gemini key pays for the AI instead of credits, and a key from a Claude Max or Team organization uses that plan's monthly API credits. With a key from each, you choose which one is active. If your key stops working, your other key or credit packs finish the job.",
         },
         { price: ownKeyPrice }
       ),

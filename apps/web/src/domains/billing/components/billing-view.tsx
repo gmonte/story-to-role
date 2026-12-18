@@ -29,6 +29,7 @@ import { toast } from "@repo/web/components/ui/sonner";
 import { cn } from "@repo/web/lib/utils";
 
 import { FinishWithCredits } from "~/domains/credits/components/finish-with-credits";
+import { FinishWithOtherKey } from "~/domains/credits/components/finish-with-other-key";
 import { useCredits } from "~/domains/credits/hooks/use-credits";
 import { useTRPC } from "~/tools/trpc/client";
 
@@ -287,6 +288,7 @@ export function BillingView({ currency }: { currency: Currency }) {
           </div>
         </section>
 
+        <FinishWithOtherKey />
         <FinishWithCredits />
 
         {(plan === "own_key" || credits.data?.plan === "courtesy") && (

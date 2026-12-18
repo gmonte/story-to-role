@@ -60,6 +60,7 @@ import { useDocumentLabels } from "../hooks/use-document-labels";
 import { useDocumentSettings } from "../hooks/use-document-settings";
 import { useRefreshDocuments } from "../hooks/use-opening-documents";
 import { DocumentSettings, PublishProfileNotice } from "./document-settings";
+import { useWritingLevels } from "../hooks/use-writing-levels";
 
 const languages: OutputLanguage[] = ["en-US", "pt-BR"];
 const tones: Tone[] = ["your_style", "formal", "direct", "warm", "technical"];
@@ -120,6 +121,7 @@ function ResumeDialog({
   );
   const [reviewDepth, setReviewDepth] = useState<ReviewDepth>("quick");
   const [writingLevel, setWritingLevel] = useState<WritingLevel>("standard");
+  const writingLevels = useWritingLevels();
   const [tone, setTone] = useState(defaultTone);
   const [forced, setForced] = useState<
     Partial<Record<ResumeSectionKind, "in" | "out">>
@@ -283,7 +285,7 @@ function ResumeDialog({
               onValueChange={(value) => setWritingLevel(value as WritingLevel)}
               className="flex gap-4"
             >
-              {(["standard", "maximum"] as const).map((option) => (
+              {writingLevels.map((option) => (
                 <label key={option} className="flex items-center gap-2 text-sm">
                   <RadioGroupItem value={option} />
                   {labels.writingLevel(option)}

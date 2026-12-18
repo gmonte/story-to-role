@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { aiKeyStatusSchema } from "@repo/api/domains/ai/schemas/ai-keys";
+import {
+  aiKeyStatusSchema,
+  aiProviderSchema,
+} from "@repo/api/domains/ai/schemas/ai-keys";
 import { createPaginationOutputSchema } from "@repo/api/utils/schemas/pagination";
 
 /**
@@ -99,6 +102,13 @@ export const creditSummarySchema = z.object({
       spentThisMonthUsd: z.number(),
       // What finishing the task the key stopped may cost in credits.
       stoppedTaskEstimate: z.number().int().nullable(),
+      // The active key's provider, and whether it may run the maximum
+      // writing level (a Gemini free-tier key has no Carbon).
+      provider: aiProviderSchema,
+      maximumAvailable: z.boolean(),
+      // Another saved key that works: “Finish with the other key”
+      // (ADR 0015) makes it the active one.
+      otherKey: z.object({ provider: aiProviderSchema }).nullable(),
     })
     .nullable(),
   // On a paid plan: stored credits waiting for "Finish with credits".

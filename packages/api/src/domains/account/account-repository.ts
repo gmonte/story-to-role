@@ -12,7 +12,8 @@ const idsOf = (rows: Row[]) => rows.map((row) => String(row.id));
  * Tables the export leaves out on purpose: the user row is `account.json`,
  * and the data key is the secret that protects everything else.
  */
-export const notExported = ["users", "user_data_keys"];
+// Not the user's data: StoryToRole's own AI settings (one row).
+export const notExported = ["users", "user_data_keys", "ai_settings"];
 
 export class AccountRepository {
   constructor(private readonly tx: DbClient) {}
@@ -84,6 +85,7 @@ export class AccountRepository {
       tasks: await byUser(t.tasksTable),
       ai_usage: await byUser(t.aiUsageTable),
       ai_keys: await byUser(t.aiKeysTable),
+      ai_provider_assignments: await byUser(t.aiProviderAssignmentsTable),
       credit_lots: await byUser(t.creditLotsTable),
       credit_entries: await byUser(t.creditEntriesTable),
       courtesy_grants: await byUser(t.courtesyGrantsTable),

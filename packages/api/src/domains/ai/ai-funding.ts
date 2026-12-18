@@ -4,15 +4,12 @@ import type { DbClient } from "@repo/api/tools/db-client";
 import type { UserCipher } from "@repo/api/domains/encryption/user-cipher";
 
 import { AiKeysRepository } from "./ai-keys-repository";
+import { systemProvider } from "./system-provider";
 import {
   KeyUnusableError,
   type ProviderPackage,
 } from "./providers/provider-package";
-import {
-  providerDefinition,
-  systemProvider,
-  type AiProvider,
-} from "./providers/providers";
+import { providerDefinition, type AiProvider } from "./providers/providers";
 
 /** Who pays for a user's AI calls. */
 export type AiFunding = "credits" | "key";
@@ -92,7 +89,7 @@ export async function resolveAiFunding(
   input: FundingInput
 ): Promise<ResolvedAiFunding> {
   if (input.funding === "credits") {
-    const provider = await systemProvider(input.userId);
+    const provider = await systemProvider(input.db, input.userId);
     return onKey(input, provider, providerDefinition(provider).systemKey());
   }
   const key = await new AiKeysRepository(input.db).findActive(input.userId);

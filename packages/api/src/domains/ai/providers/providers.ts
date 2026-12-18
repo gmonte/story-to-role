@@ -106,15 +106,6 @@ export function providerDefinition(provider: AiProvider) {
   return providerDefinitions[provider];
 }
 
-/**
- * The provider StoryToRole's key runs on for a user (ADR 0015): the
- * admin's default provider, unless the admin assigned another to them.
- * Anthropic until the admin's setting arrives (slice G3).
- */
-export function systemProvider(_userId: string): Promise<AiProvider> {
-  return Promise.resolve("anthropic");
-}
-
 /** Every certified model's price, whatever its provider. */
 export const modelPrices: Record<string, ModelPrice> = Object.fromEntries(
   aiProviders.flatMap((provider) =>

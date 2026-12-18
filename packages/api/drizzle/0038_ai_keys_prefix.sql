@@ -1,0 +1,1 @@
+ALTER TABLE "ai_keys" ADD COLUMN IF NOT EXISTS "keyPrefix" text;

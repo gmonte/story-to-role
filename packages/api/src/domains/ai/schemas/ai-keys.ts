@@ -10,6 +10,8 @@ export type AiKeyStatus = z.infer<typeof aiKeyStatusSchema>;
 /** A user's key as the interface shows it: never the key itself. */
 export const aiKeyViewSchema = z.object({
   provider: aiProviderSchema,
+  // The key format's public prefix and the key's last characters.
+  keyPrefix: z.string(),
   lastCharacters: z.string(),
   status: aiKeyStatusSchema,
   statusChangedAt: z.date().nullable(),

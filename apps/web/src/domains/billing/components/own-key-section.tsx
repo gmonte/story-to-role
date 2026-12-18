@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, KeyRound } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 
 import { useTranslation } from "@repo/intl/use-translation";
 import { Badge } from "@repo/web/components/ui/badge";
@@ -81,6 +81,7 @@ export function OwnKeySection({ canRemove }: { canRemove: boolean }) {
 
 type SavedKey = {
   provider: Provider;
+  keyPrefix: string;
   lastCharacters: string;
   status: "active" | "out_of_credit" | "refused";
   active: boolean;
@@ -104,6 +105,9 @@ function ProviderKeyCard({
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [apiKey, setApiKey] = useState("");
+  // A saved key shows masked; Replace opens the field for a new one.
+  const [replacing, setReplacing] = useState(false);
+  const editing = !saved || replacing;
   const name = providerNames[provider];
   const refresh = () =>
     Promise.all([
@@ -114,6 +118,7 @@ function ProviderKeyCard({
     trpc.aiKeys.save.mutationOptions({
       onSuccess: async ({ status, maximumAvailable }) => {
         setApiKey("");
+        setReplacing(false);
         await refresh();
         if (status === "out_of_credit") {
           toast.warning(
@@ -194,107 +199,128 @@ function ProviderKeyCard({
         )}
       </div>
 
-      {saved && (
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-sm">
-              <KeyRound className="size-4" />
-              {t.formatMessage(
-                { defaultMessage: "Key ending in {characters}" },
-                { characters: saved.lastCharacters }
-              )}
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {!saved.active && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={activate.isPending}
-                  onClick={() => activate.mutate({ provider })}
-                >
-                  {t.formatMessage({ defaultMessage: "Use this key" })}
-                </Button>
-              )}
-              {saved.status !== "active" && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={recheck.isPending}
-                  onClick={() => recheck.mutate({ provider })}
-                >
-                  {t.formatMessage({ defaultMessage: "Check again" })}
-                </Button>
-              )}
-              {canRemove && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate({ provider })}
-                >
-                  {t.formatMessage({ defaultMessage: "Remove key" })}
-                </Button>
-              )}
-            </div>
-          </div>
-          {saved.status !== "active" && (
-            <p className="border-warning-border bg-warning-soft rounded-md border p-2.5 text-xs">
-              {saved.status === "out_of_credit"
-                ? t.formatMessage({
-                    defaultMessage:
-                      "This key ran out of credit, so the task that used it stopped and nothing was charged. If it renews (Claude Max or Team monthly, Gemini’s free tier daily), it works again then; check it again, or finish with credits.",
-                  })
-                : t.formatMessage(
-                    {
-                      defaultMessage:
-                        "{provider} refused this key, so the task that used it stopped and nothing was charged. Save a new key, or finish with credits.",
-                    },
-                    { provider: name }
-                  )}
-            </p>
-          )}
-          {saved.status === "active" && !saved.maximumAvailable && (
-            <p className="text-muted-foreground text-xs">
-              {t.formatMessage({
-                defaultMessage:
-                  "The maximum writing level is off for this key: its plan doesn’t include that model.",
-              })}
-            </p>
-          )}
-        </div>
-      )}
-
       <form
-        className={cn("mt-auto flex flex-col gap-2", saved && "border-t pt-3")}
+        className="flex flex-col gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           save.mutate({ provider, apiKey });
         }}
       >
         <Label htmlFor={inputId}>
-          {saved
-            ? t.formatMessage({ defaultMessage: "Replace with a new key" })
-            : t.formatMessage(
-                { defaultMessage: "{provider} API key" },
-                { provider: name }
-              )}
+          {t.formatMessage(
+            { defaultMessage: "{provider} API key" },
+            { provider: name }
+          )}
         </Label>
-        <div className="flex gap-2">
-          <Input
-            id={inputId}
-            type="password"
-            autoComplete="off"
-            placeholder={placeholders[provider]}
-            value={apiKey}
-            onChange={(event) => setApiKey(event.target.value)}
-          />
-          <Button
-            type="submit"
-            disabled={save.isPending || apiKey.trim().length < 20}
-          >
-            {t.formatMessage({ defaultMessage: "Check and save" })}
-          </Button>
+        <div className="flex flex-wrap gap-2">
+          {editing ? (
+            <Input
+              id={inputId}
+              className="min-w-48 flex-1"
+              type="password"
+              autoComplete="off"
+              autoFocus={replacing}
+              placeholder={placeholders[provider]}
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+            />
+          ) : (
+            <Input
+              id={inputId}
+              className="min-w-48 flex-1 font-mono"
+              readOnly
+              value={`${saved?.keyPrefix ?? ""}••••••••${saved?.lastCharacters ?? ""}`}
+            />
+          )}
+          {editing ? (
+            <>
+              <Button
+                type="submit"
+                disabled={save.isPending || apiKey.trim().length < 20}
+              >
+                {t.formatMessage({ defaultMessage: "Check and save" })}
+              </Button>
+              {replacing && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setApiKey("");
+                    setReplacing(false);
+                  }}
+                >
+                  {t.formatMessage({ defaultMessage: "Cancel" })}
+                </Button>
+              )}
+            </>
+          ) : (
+            saved && (
+              <>
+                {!saved.active && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={activate.isPending}
+                    onClick={() => activate.mutate({ provider })}
+                  >
+                    {t.formatMessage({ defaultMessage: "Use this key" })}
+                  </Button>
+                )}
+                {saved.status !== "active" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={recheck.isPending}
+                    onClick={() => recheck.mutate({ provider })}
+                  >
+                    {t.formatMessage({ defaultMessage: "Check again" })}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setReplacing(true)}
+                >
+                  {t.formatMessage({ defaultMessage: "Replace" })}
+                </Button>
+                {canRemove && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate({ provider })}
+                  >
+                    {t.formatMessage({ defaultMessage: "Remove key" })}
+                  </Button>
+                )}
+              </>
+            )
+          )}
         </div>
+        {saved && saved.status !== "active" && (
+          <p className="border-warning-border bg-warning-soft rounded-md border p-2.5 text-xs">
+            {saved.status === "out_of_credit"
+              ? t.formatMessage({
+                  defaultMessage:
+                    "This key ran out of credit, so the task that used it stopped and nothing was charged. If it renews (Claude Max or Team monthly, Gemini’s free tier daily), it works again then; check it again, or finish with credits.",
+                })
+              : t.formatMessage(
+                  {
+                    defaultMessage:
+                      "{provider} refused this key, so the task that used it stopped and nothing was charged. Save a new key, or finish with credits.",
+                  },
+                  { provider: name }
+                )}
+          </p>
+        )}
+        {saved?.status === "active" && !saved.maximumAvailable && (
+          <p className="text-muted-foreground text-xs">
+            {t.formatMessage({
+              defaultMessage:
+                "The maximum writing level is off for this key: its plan doesn’t include that model.",
+            })}
+          </p>
+        )}
         {provider === "google" && !saved && (
           <p className="text-muted-foreground text-xs">
             {t.formatMessage({

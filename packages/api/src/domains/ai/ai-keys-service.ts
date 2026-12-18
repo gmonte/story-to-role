@@ -25,8 +25,20 @@ const createPackage: PackageFactory = ({ provider, apiKey }) =>
 
 type KeyRow = NonNullable<Awaited<ReturnType<AiKeysRepository["findActive"]>>>;
 
+/**
+ * The key format's public prefix: up to the last `-` or `.` in its first
+ * eight characters (`sk-ant-`, `AQ.`), else its first four (`AIza`).
+ * Every key of that format starts the same way, so it reveals nothing.
+ */
+export function keyPrefix(apiKey: string) {
+  const head = apiKey.slice(0, 8);
+  const cut = Math.max(head.lastIndexOf("-"), head.lastIndexOf("."));
+  return cut > 0 ? head.slice(0, cut + 1) : apiKey.slice(0, 4);
+}
+
 const toView = (row: KeyRow): AiKeyView => ({
   provider: row.provider,
+  keyPrefix: row.keyPrefix ?? (row.provider === "anthropic" ? "sk-ant-" : ""),
   lastCharacters: row.lastCharacters,
   status: row.status,
   statusChangedAt: row.statusChangedAt,
@@ -94,6 +106,7 @@ export class AiKeysService {
       provider,
       encryptedKey: cipher.encrypt(apiKey),
       lastCharacters: apiKey.slice(-4),
+      keyPrefix: keyPrefix(apiKey),
       status,
       maximumAvailable,
       now: new Date(),

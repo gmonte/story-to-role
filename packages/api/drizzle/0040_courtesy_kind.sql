@@ -1,0 +1,1 @@
+ALTER TABLE "courtesy_grants" ADD COLUMN IF NOT EXISTS "kind" text DEFAULT 'credits' NOT NULL;

@@ -1,0 +1,1 @@
+ALTER TABLE "courtesy_grants" DROP COLUMN IF EXISTS "monthlyCredits";

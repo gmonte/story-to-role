@@ -199,27 +199,23 @@ export function CreditMeter() {
               </span>
             )}
             {data.courtesy && (
-              <span className="text-muted-foreground">
-                {data.courtesy.endsAt
-                  ? t.formatMessage(
-                      {
-                        defaultMessage:
-                          "Courtesy plan: {credits, number} credits a month, until {date}",
-                      },
-                      {
-                        credits: data.courtesy.monthlyCredits,
-                        date: t.formatDate(data.courtesy.endsAt, {
-                          dateStyle: "medium",
-                        }),
-                      }
-                    )
-                  : t.formatMessage(
-                      {
-                        defaultMessage:
-                          "Courtesy plan: {credits, number} credits a month",
-                      },
-                      { credits: data.courtesy.monthlyCredits }
-                    )}
+              <span className="text-muted-foreground flex flex-wrap gap-1">
+                {data.courtesy.actsAs === "credits"
+                  ? t.formatMessage({
+                      defaultMessage: "Courtesy plan: monthly credits",
+                    })
+                  : t.formatMessage({
+                      defaultMessage: "Courtesy plan: your own key",
+                    })}
+                {data.courtesy.endsAt &&
+                  t.formatMessage(
+                    { defaultMessage: "· until {date}" },
+                    {
+                      date: t.formatDate(data.courtesy.endsAt, {
+                        dateStyle: "medium",
+                      }),
+                    }
+                  )}
               </span>
             )}
           </div>

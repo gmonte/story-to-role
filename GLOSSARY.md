@@ -249,7 +249,7 @@ Who pays for a user's AI calls: StoryToRole credits or the user's own key from a
 _Avoid_: Billing mode
 
 **Courtesy plan**:
-The paid plan granted by the owner to a user without a subscription.
+One of the two subscriptions granted by the owner to a user without payment: a credit courtesy (the credit subscription's monthly credits) or an own-key courtesy (the user's key pays); a credit courtesy with a key saved works as an own-key one.
 _Avoid_: Free upgrade, comp, gift
 
 **Credit**:

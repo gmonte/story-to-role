@@ -124,6 +124,10 @@ export class BillingService {
     const ownKey = price.product === "own_key";
     let replaces: string | null = null;
     if (subscribing) {
+      // A courtesy grant already gives a subscription without payment
+      // (billing spec, "Courtesy plan"); packs stay on sale.
+      const { kind } = await currentPlan(this.db, input.userId, new Date());
+      if (kind === "courtesy") throw new TRPCError({ code: "CONFLICT" });
       const current = await new BillingRepository(this.db).findLiveSubscription(
         input.userId,
         new Date()

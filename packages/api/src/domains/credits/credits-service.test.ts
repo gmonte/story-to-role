@@ -6,10 +6,11 @@ import {
   closeTestDatabase,
   getTestDatabase,
 } from "@repo/api/test/pglite";
+import { AiKeysRepository } from "@repo/api/domains/ai/ai-keys-repository";
 import { TasksRepository } from "@repo/api/domains/tasks/tasks-repository";
 
 import { grantCredits, reserveCredits, spendableTotal } from "./credit-ledger";
-import { creditCap } from "./credit-pricing";
+import { creditCap, creditSettings } from "./credit-pricing";
 import { CreditsService } from "./credits-service";
 import { creditLotsTable } from "./db/credits-tables";
 
@@ -69,19 +70,24 @@ describe("credits service", () => {
     await ctx.credits.grantCourtesy({
       adminUserId: admin.id,
       email: "ADA@example.com",
-      monthlyCredits: 300,
+      kind: "credits",
       endsAt: null,
       now,
     });
     let summary = await ctx.credits.summary(ctx.user.id, now);
-    expect(summary.courtesy).toEqual({ monthlyCredits: 300, endsAt: null });
+    expect(summary.courtesy).toEqual({
+      kind: "credits",
+      actsAs: "credits",
+      endsAt: null,
+    });
     expect(summary.reserve).toBe(0);
-    expect(summary.available).toBe(300);
+    // The credit subscription's monthly credits, without payment.
+    expect(summary.available).toBe(creditSettings.subscriptionMonthlyCredits);
 
     await ctx.credits.grantCourtesy({
       adminUserId: admin.id,
       email: "ada@example.com",
-      monthlyCredits: 50,
+      kind: "own_key",
       endsAt: new Date("2027-01-01T00:00:00Z"),
       now,
     });
@@ -89,8 +95,13 @@ describe("credits service", () => {
     expect(grants).toHaveLength(2);
     expect(grants.filter((grant) => !grant.endedAt)).toHaveLength(1);
     summary = await ctx.credits.summary(ctx.user.id, now);
-    // The replaced grant's credits ended with it.
-    expect(summary.available).toBe(50);
+    // The replaced grant's credits ended with it; an own-key courtesy
+    // keeps Free's fit checks, like the own-key subscription.
+    expect(summary.courtesy).toMatchObject({
+      kind: "own_key",
+      actsAs: "own_key",
+    });
+    expect(summary.available).toBe(creditSettings.monthlyFreeCredits);
 
     const active = grants.find((grant) => !grant.endedAt)!;
     await ctx.credits.endCourtesy({ courtesyGrantId: active.id, now });
@@ -132,12 +143,81 @@ describe("credits service", () => {
     await ctx.credits.grantCourtesy({
       adminUserId: admin.id,
       email: "ada@example.com",
-      monthlyCredits: 20,
+      kind: "credits",
       endsAt: null,
       now,
     });
 
-    expect(await spendableTotal(ctx.db, ctx.user.id, "any", now)).toBe(20);
+    expect(await spendableTotal(ctx.db, ctx.user.id, "any", now)).toBe(
+      creditSettings.subscriptionMonthlyCredits
+    );
+  });
+
+  it("turns a credit courtesy into an own-key one while a key is saved, and back", async () => {
+    const ctx = await setup(0);
+    const admin = await createTestUser("owner@example.com", { credits: 0 });
+    await ctx.credits.grantCourtesy({
+      adminUserId: admin.id,
+      email: "ada@example.com",
+      kind: "credits",
+      endsAt: null,
+      now,
+    });
+    const keys = new AiKeysRepository(ctx.db);
+    await keys.upsert({
+      userId: ctx.user.id,
+      provider: "google",
+      encryptedKey: "encrypted",
+      lastCharacters: "GOOG",
+      status: "active",
+      maximumAvailable: true,
+      now,
+    });
+
+    // This month's credits stay; it works as own-key now, with Free's
+    // fit checks added.
+    let summary = await ctx.credits.summary(ctx.user.id, now);
+    expect(summary.courtesy).toMatchObject({
+      kind: "credits",
+      actsAs: "own_key",
+    });
+    expect(summary.available).toBe(
+      creditSettings.subscriptionMonthlyCredits +
+        creditSettings.monthlyFreeCredits
+    );
+
+    // Next month, with the key: Free's fit checks, no courtesy credits.
+    const december = new Date("2026-12-10T12:00:00Z");
+    summary = await ctx.credits.summary(ctx.user.id, december);
+    expect(summary.available).toBe(creditSettings.monthlyFreeCredits);
+
+    // Without keys it is a credit courtesy again: that month's credits.
+    await keys.deleteAll(ctx.user.id);
+    summary = await ctx.credits.summary(ctx.user.id, december);
+    expect(summary.courtesy).toMatchObject({ actsAs: "credits" });
+    expect(summary.available).toBe(
+      creditSettings.monthlyFreeCredits +
+        creditSettings.subscriptionMonthlyCredits
+    );
+  });
+
+  it("keeps an own-key courtesy own-key without a key: no courtesy credits", async () => {
+    const ctx = await setup(0);
+    const admin = await createTestUser("owner@example.com", { credits: 0 });
+    await ctx.credits.grantCourtesy({
+      adminUserId: admin.id,
+      email: "ada@example.com",
+      kind: "own_key",
+      endsAt: null,
+      now,
+    });
+
+    const summary = await ctx.credits.summary(ctx.user.id, now);
+    expect(summary.courtesy).toMatchObject({
+      kind: "own_key",
+      actsAs: "own_key",
+    });
+    expect(summary.available).toBe(creditSettings.monthlyFreeCredits);
   });
 
   it("never lets an ended courtesy grant's credits come back", async () => {
@@ -146,7 +226,7 @@ describe("credits service", () => {
     await ctx.credits.grantCourtesy({
       adminUserId: admin.id,
       email: "ada@example.com",
-      monthlyCredits: 100,
+      kind: "credits",
       endsAt: null,
       now,
     });
@@ -170,7 +250,7 @@ describe("credits service", () => {
       errorMessage: "killed",
     });
     expect((await ctx.credits.reconcile(now)).settled).toBe(1);
-    // Only the welcome credits reconciliation granted: none of the 100.
+    // Only the welcome credits reconciliation granted: none of the courtesy's.
     expect(await spendableTotal(ctx.db, ctx.user.id, "any", now)).toBe(200);
   });
 });

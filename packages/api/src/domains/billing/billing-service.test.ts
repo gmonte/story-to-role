@@ -268,7 +268,7 @@ describe("billing service", () => {
     await new CreditsService(ctx.db).grantCourtesy({
       adminUserId: owner.id,
       email: "ada@example.com",
-      monthlyCredits: 0,
+      kind: "own_key",
       endsAt: null,
     });
     await keep();
@@ -320,6 +320,37 @@ describe("billing service", () => {
         metadata: { userId: ctx.user.id, product: "own_key_monthly" },
       }),
     ]);
+  });
+
+  it("sells no subscription during a courtesy grant, packs still", async () => {
+    const ctx = await setup();
+    const owner = await createTestUser("owner@example.com", { credits: 0 });
+    await new CreditsService(ctx.db).grantCourtesy({
+      adminUserId: owner.id,
+      email: "ada@example.com",
+      kind: "credits",
+      endsAt: null,
+    });
+    const start = (
+      product: "subscription_monthly" | "own_key_monthly" | "pack"
+    ) =>
+      ctx.billing.startCheckout({
+        userId: ctx.user.id,
+        product,
+        apiKey: product === "own_key_monthly" ? apiKey : undefined,
+        currency: "usd",
+        baseUrl: "https://app.test",
+      });
+
+    await expect(start("subscription_monthly")).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    await expect(start("own_key_monthly")).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    expect(await start("pack")).toEqual({
+      url: "https://checkout.stripe.test",
+    });
   });
 
   it("opens the own-key Checkout on a key already saved, unless it was refused", async () => {
@@ -677,7 +708,7 @@ describe("billing service", () => {
     await new CreditsService(ctx.db).grantCourtesy({
       adminUserId: owner.id,
       email: "ada@example.com",
-      monthlyCredits: 0,
+      kind: "own_key",
       endsAt: null,
     });
     await keep();

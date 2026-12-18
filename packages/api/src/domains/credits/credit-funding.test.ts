@@ -17,7 +17,9 @@ import {
 } from "@repo/api/test/pglite";
 
 import { grantCredits, spendableTotal } from "./credit-ledger";
+import { creditSettings } from "./credit-pricing";
 import { CreditsService } from "./credits-service";
+import type { CourtesyKind } from "./schemas/credits";
 import { aiKeysTable } from "../ai/db/ai-tables";
 import { subscriptionsTable } from "../billing/db/billing-tables";
 import { tasksTable } from "../tasks/db/tasks-tables";
@@ -44,11 +46,11 @@ async function setup() {
   const keys = new AiKeysService(db, () => fake.providerPackage);
   const credits = new CreditsService(db);
   const tasks = new TasksService(db, fakeTrigger(), undefined, keys);
-  const courtesy = (monthlyCredits: number) =>
+  const courtesy = (kind: CourtesyKind = "credits") =>
     credits.grantCourtesy({
       adminUserId: owner.id,
       email: "ada@example.com",
-      monthlyCredits,
+      kind,
       endsAt: null,
     });
   const subscribe = async (
@@ -96,7 +98,7 @@ describe("own keys and funding", () => {
       ctx.keys.save({ userId: ctx.user.id, apiKey })
     ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
 
-    await ctx.courtesy(0);
+    await ctx.courtesy("own_key");
     await ctx.keys.save({ userId: ctx.user.id, apiKey });
 
     expect(await ctx.keys.get(ctx.user.id)).toMatchObject({
@@ -109,7 +111,7 @@ describe("own keys and funding", () => {
 
   it("keeps one key per provider, the first one active until the user switches", async () => {
     const ctx = await setup();
-    await ctx.courtesy(0);
+    await ctx.courtesy("own_key");
     await ctx.keys.save({ userId: ctx.user.id, apiKey });
     await ctx.keys.save({
       userId: ctx.user.id,
@@ -139,7 +141,7 @@ describe("own keys and funding", () => {
 
   it("saves a key its provider refuses the maximum level on, with that level off", async () => {
     const ctx = await setup();
-    await ctx.courtesy(0);
+    await ctx.courtesy("own_key");
     ctx.fake.validateKey.mockImplementation((role) =>
       role === "maximum"
         ? Promise.reject(new KeyUnusableError("out_of_credit", "google"))
@@ -162,7 +164,7 @@ describe("own keys and funding", () => {
 
   it("refuses a key the provider refuses", async () => {
     const ctx = await setup();
-    await ctx.courtesy(0);
+    await ctx.courtesy("own_key");
     ctx.fake.validateKey.mockRejectedValueOnce(new KeyUnusableError("refused"));
 
     await expect(
@@ -176,7 +178,7 @@ describe("own keys and funding", () => {
 
   it("saves a key without credit, marked, so it can wait for its renewal", async () => {
     const ctx = await setup();
-    await ctx.courtesy(0);
+    await ctx.courtesy("own_key");
     ctx.fake.validateKey.mockRejectedValueOnce(
       new KeyUnusableError("out_of_credit")
     );
@@ -191,7 +193,7 @@ describe("own keys and funding", () => {
 
   it("checks a key marked unusable again before AI runs, and uses it once it works", async () => {
     const ctx = await setup();
-    await ctx.courtesy(50);
+    await ctx.courtesy("credits");
     ctx.fake.validateKey.mockRejectedValueOnce(
       new KeyUnusableError("out_of_credit")
     );
@@ -208,7 +210,7 @@ describe("own keys and funding", () => {
 
   it("keeps a key still without credit marked, and the task on credits", async () => {
     const ctx = await setup();
-    await ctx.courtesy(50);
+    await ctx.courtesy("credits");
     ctx.fake.validateKey.mockRejectedValue(
       new KeyUnusableError("out_of_credit")
     );
@@ -225,7 +227,7 @@ describe("own keys and funding", () => {
 
   it("keeps the marked key when checking it again fails to reach the provider", async () => {
     const ctx = await setup();
-    await ctx.courtesy(50);
+    await ctx.courtesy("credits");
     ctx.fake.validateKey.mockRejectedValueOnce(
       new KeyUnusableError("out_of_credit")
     );
@@ -243,7 +245,7 @@ describe("own keys and funding", () => {
 
   it("doesn't check a working key again before AI runs", async () => {
     const ctx = await setup();
-    await ctx.courtesy(50);
+    await ctx.courtesy("credits");
     await ctx.keys.save({ userId: ctx.user.id, apiKey });
 
     // Saving checks the key and the maximum level's model.
@@ -256,7 +258,7 @@ describe("own keys and funding", () => {
 
   it("funds a courtesy user's tasks with their key first, reserving nothing", async () => {
     const ctx = await setup();
-    await ctx.courtesy(100);
+    await ctx.courtesy("credits");
     await ctx.keys.save({ userId: ctx.user.id, apiKey });
 
     const { task } = await ctx.tasks.start({
@@ -266,7 +268,7 @@ describe("own keys and funding", () => {
 
     expect(await ctx.funding(task.id)).toBe("key");
     expect(await spendableTotal(ctx.db, ctx.user.id, "any", new Date())).toBe(
-      100
+      creditSettings.subscriptionMonthlyCredits
     );
   });
 
@@ -279,7 +281,7 @@ describe("own keys and funding", () => {
     });
     expect(await ctx.funding(free.task.id)).toBe("credits");
 
-    await ctx.courtesy(100);
+    await ctx.courtesy("credits");
     await ctx.keys.save({ userId: ctx.user.id, apiKey });
     const keyed = await ctx.tasks.start({
       userId: ctx.user.id,
@@ -287,7 +289,7 @@ describe("own keys and funding", () => {
     });
     expect(await ctx.funding(keyed.task.id)).toBe("key");
     expect(await spendableTotal(ctx.db, ctx.user.id, "any", new Date())).toBe(
-      100
+      creditSettings.subscriptionMonthlyCredits
     );
   });
 
@@ -312,7 +314,7 @@ describe("own keys and funding", () => {
 
   it("never funds a credit subscriber with a key left saved", async () => {
     const ctx = await setup();
-    await ctx.courtesy(0);
+    await ctx.courtesy("own_key");
     await ctx.keys.save({ userId: ctx.user.id, apiKey });
     await ctx.subscribe("credits");
     await expect(
@@ -400,7 +402,7 @@ describe("own keys and funding", () => {
 
   it("asks before spending stored credits once the key ran out", async () => {
     const ctx = await setup();
-    await ctx.courtesy(0);
+    await ctx.courtesy("own_key");
     await grantCredits(ctx.db, {
       userId: ctx.user.id,
       source: "pack",
@@ -408,6 +410,7 @@ describe("own keys and funding", () => {
       origin: "pack:cs_1",
       expiresAt: null,
     });
+    // Not a fit check: the own-key courtesy's Free fit checks don't pay.
     await ctx.keys.save({ userId: ctx.user.id, apiKey });
     await new AiKeysRepository(ctx.db).setStatus(
       ctx.user.id,
@@ -420,7 +423,7 @@ describe("own keys and funding", () => {
     );
 
     await expect(
-      ctx.tasks.start({ userId: ctx.user.id, type: "analyze_opening" })
+      ctx.tasks.start({ userId: ctx.user.id, type: "split_instructions" })
     ).rejects.toMatchObject({
       code: "PAYMENT_REQUIRED",
       cause: { needed: 3, available: 0, stored: 300 },
@@ -429,19 +432,19 @@ describe("own keys and funding", () => {
     await ctx.credits.confirmStoredCredits(ctx.user.id);
     const { task } = await ctx.tasks.start({
       userId: ctx.user.id,
-      type: "analyze_opening",
+      type: "split_instructions",
     });
     expect(await ctx.funding(task.id)).toBe("credits");
 
     // The confirmation covered that task: the next one asks again.
     await expect(
-      ctx.tasks.start({ userId: ctx.user.id, type: "analyze_opening" })
+      ctx.tasks.start({ userId: ctx.user.id, type: "split_instructions" })
     ).rejects.toMatchObject({ code: "PAYMENT_REQUIRED" });
   });
 
   it("stops a key-funded task whose key runs out, charging nothing", async () => {
     const ctx = await setup();
-    await ctx.courtesy(50);
+    await ctx.courtesy("credits");
     await ctx.keys.save({ userId: ctx.user.id, apiKey });
     const { task } = await ctx.tasks.start({
       userId: ctx.user.id,
@@ -458,7 +461,7 @@ describe("own keys and funding", () => {
     const [row] = await ctx.db.select().from(tasksTable);
     expect(row.errorMessage).toBe("key_out_of_credit");
     expect(await spendableTotal(ctx.db, ctx.user.id, "any", new Date())).toBe(
-      50
+      creditSettings.subscriptionMonthlyCredits
     );
     const summary = await ctx.credits.summary(ctx.user.id);
     expect(summary.key).toMatchObject({

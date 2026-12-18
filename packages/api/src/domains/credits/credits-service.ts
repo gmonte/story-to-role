@@ -26,6 +26,7 @@ import { CreditsRepository } from "./credits-repository";
 import type {
   AdminUsers,
   CourtesyGrant,
+  CourtesyKind,
   CreditSummary,
 } from "./schemas/credits";
 import type {
@@ -74,7 +75,11 @@ export class CreditsService {
             (a.expiresAt?.getTime() ?? Infinity) -
             (b.expiresAt?.getTime() ?? Infinity)
         );
-      const { kind, courtesy } = await currentPlan(tx, userId, now);
+      const { kind, courtesy, courtesyActsAs } = await currentPlan(
+        tx,
+        userId,
+        now
+      );
       const resume = await resumeEstimate(tx, userId);
       return {
         plan: kind,
@@ -102,9 +107,14 @@ export class CreditsService {
           agentMessage: creditCap("profile_agent_turn"),
           sourceImport: creditCap("import_document"),
         },
-        courtesy: courtesy
-          ? { monthlyCredits: courtesy.monthlyCredits, endsAt: courtesy.endsAt }
-          : null,
+        courtesy:
+          courtesy && courtesyActsAs
+            ? {
+                kind: courtesy.kind,
+                actsAs: courtesyActsAs,
+                endsAt: courtesy.endsAt,
+              }
+            : null,
         key: await this.keyFunding(tx, userId, now),
         storedLocked: await lockedStoredCredits(tx, userId, "any", now),
       };
@@ -377,13 +387,14 @@ export class CreditsService {
   }
 
   /**
-   * Grants the paid plan without a subscription (billing spec, "Courtesy
-   * plan"): one active grant per user, so a new one replaces the current.
+   * Grants one of the subscriptions without payment (billing spec,
+   * "Courtesy plan"): one active grant per user, so a new one replaces the
+   * current.
    */
   async grantCourtesy(input: {
     adminUserId: string;
     email: string;
-    monthlyCredits: number;
+    kind: CourtesyKind;
     endsAt: Date | null;
     now?: Date;
   }) {
@@ -400,7 +411,7 @@ export class CreditsService {
       if (current) await this.end(tx, current.id, now);
       const grant = await repository.insertCourtesyGrant({
         userId: user.id,
-        monthlyCredits: input.monthlyCredits,
+        kind: input.kind,
         endsAt: input.endsAt,
         grantedBy: input.adminUserId,
       });

@@ -105,6 +105,9 @@ export function BillingView({ currency }: { currency: Currency }) {
   const subscription = status.data?.subscription;
   const subscribed = !!subscription && isLiveSubscription(subscription.status);
   const live = subscribed ? subscription : null;
+  // A courtesy grant already is a subscription without payment (billing
+  // spec, "Courtesy plan"): none is offered while it lasts; packs are.
+  const onCourtesy = credits.data?.plan === "courtesy";
   const plan = live?.plan ?? null;
   const annual = subscription?.interval === "year";
   const busy =
@@ -294,7 +297,7 @@ export function BillingView({ currency }: { currency: Currency }) {
           />
         )}
 
-        {!subscribed && (
+        {!subscribed && !onCourtesy && (
           <OwnKeyOffer
             title={t.formatMessage({ defaultMessage: "Own-key subscription" })}
             description={t.formatMessage(
@@ -309,7 +312,7 @@ export function BillingView({ currency }: { currency: Currency }) {
           />
         )}
 
-        {!subscribed && (
+        {!subscribed && !onCourtesy && (
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">
               {t.formatMessage({ defaultMessage: "Credit subscription" })}

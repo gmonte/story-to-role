@@ -89,7 +89,7 @@ export async function ensureMonthlyCredits(
 ) {
   const { key, next } = billingMonth(now);
   const plan = await currentPlan(tx, userId, now);
-  const { subscription, courtesy, carryover } = plan;
+  const { subscription, courtesy, courtesyActsAs, carryover } = plan;
   // The credit subscription's month, and the month of a credit
   // subscription the own-key one replaced while that paid period lasts.
   const paying = [
@@ -114,11 +114,15 @@ export async function ensureMonthlyCredits(
     }
   }
   if (plan.kind === "subscription") return;
-  if (courtesy) {
+  // A credit courtesy: the credit subscription's monthly credits, once a
+  // month, granted as soon as no key is saved. Working as own-key (its
+  // kind, or a key saved), it gets Free's fit checks like the own-key
+  // subscription; credits granted earlier that month stay.
+  if (courtesy && courtesyActsAs === "credits") {
     await grantCredits(tx, {
       userId,
       source: "courtesy",
-      amount: courtesy.monthlyCredits,
+      amount: creditSettings.subscriptionMonthlyCredits,
       origin: `courtesy:${courtesy.id}:${key}`,
       expiresAt:
         courtesy.endsAt && courtesy.endsAt < next ? courtesy.endsAt : next,

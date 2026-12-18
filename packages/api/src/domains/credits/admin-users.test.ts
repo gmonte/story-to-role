@@ -35,7 +35,7 @@ describe("admin users", () => {
     await credits.grantCourtesy({
       adminUserId: owner.id,
       email: "ada@example.com",
-      monthlyCredits: 100,
+      kind: "credits",
       endsAt: null,
       now,
     });
@@ -114,7 +114,7 @@ describe("admin users", () => {
     await credits.grantCourtesy({
       adminUserId: owner.id,
       email: "owner@example.com",
-      monthlyCredits: 100,
+      kind: "credits",
       endsAt: null,
       now,
     });

@@ -494,7 +494,7 @@ describe("usage statement", () => {
     await credits.grantCourtesy({
       adminUserId: ctx.user.id,
       email: ctx.user.email,
-      monthlyCredits: 0,
+      kind: "own_key",
       endsAt: null,
       now,
     });

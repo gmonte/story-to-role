@@ -24,6 +24,14 @@ export const planSources: CreditSource[] = [
   "subscription",
 ];
 
+/**
+ * Which subscription a courtesy grant gives without payment (billing spec,
+ * "Courtesy plan"). A credit courtesy with a key saved works as an own-key
+ * one: `actsAs` in the plan.
+ */
+export const courtesyKindSchema = z.enum(["credits", "own_key"]);
+export type CourtesyKind = z.infer<typeof courtesyKindSchema>;
+
 /** What a lot may pay for: anything, or fit checks only (Free's monthly). */
 export const creditScopeSchema = z.enum(["any", "fit_check"]);
 export type CreditScope = z.infer<typeof creditScopeSchema>;
@@ -75,7 +83,12 @@ export const creditSummarySchema = z.object({
     sourceImport: z.number().int(),
   }),
   courtesy: z
-    .object({ monthlyCredits: z.number().int(), endsAt: z.date().nullable() })
+    .object({
+      kind: courtesyKindSchema,
+      // How it works now: a credit courtesy with a key acts as own-key.
+      actsAs: courtesyKindSchema,
+      endsAt: z.date().nullable(),
+    })
     .nullable(),
   // Key funding (billing spec, "Credit meter"): what the user's key spent
   // this month, as an estimate; credits stand as a reserve.
@@ -98,7 +111,7 @@ export const courtesyGrantSchema = z.object({
   id: z.string().uuid(),
   email: z.string(),
   fullName: z.string(),
-  monthlyCredits: z.number().int(),
+  kind: courtesyKindSchema,
   endsAt: z.date().nullable(),
   endedAt: z.date().nullable(),
   createdAt: z.date(),

@@ -202,6 +202,7 @@ export function GenerationProgress({
       <AiAtWork
         title={t.formatMessage({ defaultMessage: "Reviewing your LinkedIn" })}
         current={progress?.label ?? "coverage_review"}
+        model={progress?.model}
         steps={[
           {
             key: "coverage_review",
@@ -224,6 +225,7 @@ export function GenerationProgress({
           defaultMessage: "Writing this section",
         })}
         current={progress?.label ?? "drafting"}
+        model={progress?.model}
         steps={[
           {
             key: "drafting",
@@ -298,6 +300,7 @@ export function GenerationProgress({
           : t.formatMessage({ defaultMessage: "Writing your resume" }))
       }
       current={progress?.label ?? "drafting"}
+      model={progress?.model}
       // An adjustment runs no review round: it drafts, then saves.
       steps={steps.filter(
         (step) => step.key !== "review_round" || !progress || rounds > 0

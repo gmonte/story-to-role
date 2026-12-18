@@ -86,6 +86,7 @@ export function CompanyResearch({
             defaultMessage: "Researching the company",
           })}
           current={data.progress?.label ?? "searching"}
+          model={data.progress?.model}
           steps={[
             {
               key: "searching",

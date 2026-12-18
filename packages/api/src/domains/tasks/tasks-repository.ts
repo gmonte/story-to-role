@@ -10,6 +10,7 @@ import {
   lt,
   ne,
   or,
+  sql,
 } from "drizzle-orm";
 
 import type { AiFunding } from "@repo/api/domains/ai/ai-funding";
@@ -191,10 +192,23 @@ export class TasksRepository {
     return marked.length > 0;
   }
 
+  /** A new step: its counts replace the last ones; the model stays. */
   async updateProgress(input: { taskId: string; progress: TaskProgress }) {
     await this.tx
       .update(tasksTable)
-      .set({ progress: input.progress })
+      .set({
+        progress: sql`${JSON.stringify(input.progress)}::jsonb || jsonb_strip_nulls(jsonb_build_object('model', ${tasksTable.progress} -> 'model'))`,
+      })
+      .where(eq(tasksTable.id, input.taskId));
+  }
+
+  /** The model the task's AI call is running on, kept with its step. */
+  async updateProgressModel(input: { taskId: string; model: string }) {
+    await this.tx
+      .update(tasksTable)
+      .set({
+        progress: sql`coalesce(${tasksTable.progress}, '{"step":0,"totalSteps":1}'::jsonb) || jsonb_build_object('model', ${input.model}::text)`,
+      })
       .where(eq(tasksTable.id, input.taskId));
   }
 

@@ -231,6 +231,7 @@ export function PublishDialog({
               })}
               steps={steps}
               current={validation.data?.progress?.label ?? "reading"}
+              model={validation.data?.progress?.model}
               note={t.formatMessage({
                 defaultMessage:
                   "You can close this window; the review keeps going.",

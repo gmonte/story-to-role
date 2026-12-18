@@ -428,13 +428,15 @@ Acceptance:
 
 ### G2: The Google package
 
-- `google-package.ts` implements the provider package on the Gemini API (thinking levels per role, response schemas, function calling, Grounding with Google Search for research), with its key errors mapped to refused and out of credit, and the chat's language model through the AI SDK's Google provider. Models per role and their prices chosen and recorded in the spec.
-- Certification: the shared tests pass on each role's model; Grounding's display terms checked; the landing and FAQ name the tested integrations.
+- `google-package.ts` implements the provider package on the Gemini API with the spec's models (Flash-Lite, Hydrogen, Carbon), thinking levels per role, response schemas and function calling, its key errors mapped to refused and out of credit, and the chat's language model through the AI SDK's Google provider. Their prices join the pricing table; `GEMINI_API_KEY` joins the environment (a free-tier key locally and on staging).
+- No research role: company research runs on the Anthropic package for everyone (ai-platform spec, "Provider packages"), on the user's Anthropic key or with credits after confirmation when their active key is Gemini.
+- Certification: the shared tests pass on each role's model; the landing and FAQ name the tested integrations.
 
 Acceptance:
 
 - [ ] Unit tests (mocked at the SDK boundary) cover text, structured output, a tool loop, a search with sources, a truncated answer and each key error.
 - [ ] A manual run with a real Gemini key imports a resume, answers in the profile agent, checks a fit and generates a resume.
+- [ ] With Gemini active, Research company runs on Anthropic and records it in `ai_usage`.
 
 ### G3: Default and assigned provider
 
@@ -447,7 +449,7 @@ Acceptance:
 
 ### G4: The user's Gemini key and the active key
 
-- The own-key section accepts a Gemini key (validated with a minimal call), shows the free-tier warning when saving it, and lists one key per provider with a choice of the active key; the own-key Checkout accepts either provider.
+- The own-key section accepts a Gemini key (validated with a minimal call, plus one on the maximum level's model: refused there, the maximum level is off for that key, saying why), shows the free-tier warning when saving it, and lists one key per provider with a choice of the active key; the own-key Checkout accepts either provider.
 - One key can be removed while another stays; the last only after cancelling. A task whose active key fails offers "Finish with the other key" beside "Finish with credits"; choosing it makes that key active.
 - The privacy notice names Google and the free-tier terms.
 

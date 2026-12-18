@@ -14,9 +14,17 @@ export function useOpening(openingId: string) {
   });
 }
 
+/**
+ * Refreshes every view of the openings: their own queries and the tracker's
+ * board, which the sidebar's status groups and the Openings page read.
+ */
 export function useRefreshOpenings() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  return () =>
-    queryClient.invalidateQueries({ queryKey: trpc.openings.pathKey() });
+  return async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: trpc.openings.pathKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.tracker.pathKey() }),
+    ]);
+  };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { useEffect, useRef, type ComponentProps } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
@@ -24,6 +24,7 @@ import { cn } from "@repo/web/lib/utils";
 
 import { useBoard } from "~/domains/applications/hooks/use-board";
 import { boardQueryToParams } from "~/domains/applications/utils/board-filter";
+import { useRefreshOpenings } from "~/domains/openings/hooks/use-opening";
 import { useOpeningLabels } from "~/domains/openings/hooks/use-opening-labels";
 import { useTRPC } from "~/tools/trpc/client";
 
@@ -53,7 +54,31 @@ type Row = Pick<OpeningSummary, "company" | "title" | "status"> & {
 export function OpeningsByStatus() {
   const t = useTranslation();
   const trpc = useTRPC();
-  const openings = useQuery(trpc.openings.list.queryOptions({}));
+  const refresh = useRefreshOpenings();
+  // Polled while an analysis runs, wherever the user is meanwhile.
+  const openings = useQuery({
+    ...trpc.openings.list.queryOptions({}),
+    refetchInterval: (query) =>
+      query.state.data?.some((opening) => opening.status === "processing")
+        ? 3000
+        : false,
+  });
+  // An analysis that ends moves its opening to a status group the tracker's
+  // board lists, so the board refreshes too.
+  const processingKey = (openings.data ?? [])
+    .filter((opening) => opening.status === "processing")
+    .map((opening) => opening.id)
+    .sort()
+    .join(",");
+  const previous = useRef(processingKey);
+  useEffect(() => {
+    const now = new Set(processingKey.split(","));
+    const ended = previous.current
+      .split(",")
+      .some((openingId) => openingId && !now.has(openingId));
+    previous.current = processingKey;
+    if (ended) void refresh();
+  }, [processingKey, refresh]);
 
   // While they load, rows in outline: never the "no openings yet" hint.
   if (openings.isPending) {

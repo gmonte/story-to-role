@@ -1,18 +1,19 @@
 import { TRPCError } from "@trpc/server";
-import {
-  APICallError,
-  type LanguageModel,
-  type LanguageModelUsage,
-  type ModelMessage,
-  type streamText as streamTextFn,
+import type {
+  LanguageModel,
+  LanguageModelUsage,
+  ModelMessage,
+  streamText as streamTextFn,
 } from "ai";
 
 import type { AiClient } from "@repo/api/domains/ai/ai-client";
 import type { AiFunding } from "@repo/api/domains/ai/ai-funding";
 import { AiUsageRepository } from "@repo/api/domains/ai/ai-usage-repository";
 import { createTaskAi } from "@repo/api/domains/ai/create-task-ai";
-import { KeyUnusableError } from "@repo/api/domains/ai/providers/provider-package";
-import type { AiProvider } from "@repo/api/domains/ai/providers/providers";
+import {
+  providerDefinition,
+  type AiProvider,
+} from "@repo/api/domains/ai/providers/providers";
 import { checkTopic, type ChatContext } from "@repo/api/domains/ai/topic-gate";
 import type { ProfileLanguage } from "@repo/api/domains/profile/truth/sections";
 import { finishTask } from "@repo/api/domains/tasks/run-task";
@@ -186,16 +187,9 @@ export async function guardAgentTurn(
   }
 }
 
-/** A provider refusal of the user's own key, as the task ledger knows it. */
-export function keyFailure(error: unknown) {
-  if (!APICallError.isInstance(error)) return error;
-  if (error.statusCode === 401 || error.statusCode === 403) {
-    return new KeyUnusableError("refused");
-  }
-  if (/credit balance|billing/i.test(error.responseBody ?? "")) {
-    return new KeyUnusableError("out_of_credit");
-  }
-  return error;
+/** A provider refusal of the key, as the task ledger knows it. */
+export function keyFailure(provider: AiProvider, error: unknown) {
+  return providerDefinition(provider).keyError(error) ?? error;
 }
 
 /**
@@ -236,7 +230,7 @@ export async function settleAgentTurn(input: {
       funding: turn.funding,
       error:
         input.error !== undefined
-          ? keyFailure(input.error)
+          ? keyFailure(turn.provider, input.error)
           : input.finishReason === "error"
             ? new Error("The turn ended with a stream error")
             : undefined,

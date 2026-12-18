@@ -90,4 +90,41 @@ describe("AI client", () => {
     expect(generateObject).toHaveBeenCalledTimes(2);
     expect(await db.select().from(aiUsageTable)).toHaveLength(2);
   });
+
+  it("searches on the research package, recorded under its provider", async () => {
+    const { db } = await setup([]);
+    const [user] = await db.select().from(usersTable);
+    const gemini = fakeProviderPackage(
+      { object: () => ({ ok: true }) },
+      {
+        provider: "google",
+        models: {
+          classification: "gemini-3.5-flash-lite",
+          writing: "gemini-4-hydrogen",
+          maximum: "gemini-4-carbon",
+          research: "gemini-4-hydrogen",
+        },
+      }
+    );
+    const anthropic = fakeProviderPackage({
+      search: () => ({ text: "Found.", sources: [] }),
+    });
+    const ai = createAiClient({
+      db,
+      userId: user.id,
+      funding: "credits",
+      providerPackage: gemini.providerPackage,
+      researchPackage: anthropic.providerPackage,
+    });
+
+    await ai.searchWeb({ ...request, role: "research", maxSearches: 3 });
+    await ai.generateObject(request);
+
+    expect(gemini.searchWeb).not.toHaveBeenCalled();
+    const rows = await db.select().from(aiUsageTable);
+    expect(rows.map((row) => [row.provider, row.model]).sort()).toEqual([
+      ["anthropic", "claude-sonnet-5-5"],
+      ["google", "gemini-3.5-flash-lite"],
+    ]);
+  });
 });

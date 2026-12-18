@@ -48,6 +48,10 @@ export const env = createEnv({
 
     // StoryToRole's own key: the topic gate and the default provider package.
     ANTHROPIC_API_KEY: z.string(),
+    // StoryToRole's own Gemini key (ADR 0015): optional until Google is
+    // the default or an assigned provider somewhere; a free-tier key is
+    // allowed outside production.
+    GEMINI_API_KEY: z.string().optional(),
 
     STRIPE_SECRET_KEY: z.string(),
     STRIPE_WEBHOOK_SECRET: z.string(),
@@ -108,6 +112,7 @@ export const env = createEnv({
     TRIGGER_PROJECT_REF: process.env.TRIGGER_PROJECT_REF,
     TRIGGER_SECRET_KEY: process.env.TRIGGER_SECRET_KEY,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STORAGE_DRIVER: process.env.STORAGE_DRIVER,

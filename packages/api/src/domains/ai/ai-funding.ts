@@ -20,6 +20,9 @@ export type AiFunding = "credits" | "key";
 export type ResolvedAiFunding = {
   funding: AiFunding;
   providerPackage: ProviderPackage;
+  // Company research's package: the same one, unless its provider has no
+  // research role (ai-platform spec: research then runs on Anthropic).
+  researchPackage: ProviderPackage;
   // The career chat's streamed orchestrator calls the provider through the
   // AI SDK on the same funding; the key stays inside this closure.
   languageModel: (modelId: string) => LanguageModel;
@@ -31,11 +34,28 @@ function onKey(
   apiKey: string
 ): ResolvedAiFunding {
   const definition = providerDefinition(provider);
+  const providerPackage = definition.createPackage({ apiKey });
   return {
     funding,
-    providerPackage: definition.createPackage({ apiKey }),
+    providerPackage,
+    researchPackage: definition.research
+      ? providerPackage
+      : researchFallback(funding),
     languageModel: definition.createLanguageModel({ apiKey }),
   };
+}
+
+/**
+ * Research for a provider without it runs on Anthropic: on StoryToRole's
+ * key when StoryToRole pays. A user's own key of such a provider can't
+ * exist until keys from more than one provider can be saved (slice G4).
+ */
+function researchFallback(funding: AiFunding): ProviderPackage {
+  if (funding !== "credits") {
+    throw new Error("Company research needs a provider with web search");
+  }
+  const anthropic = providerDefinition("anthropic");
+  return anthropic.createPackage({ apiKey: anthropic.systemKey() });
 }
 
 /**

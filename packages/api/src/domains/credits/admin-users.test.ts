@@ -41,6 +41,8 @@ describe("admin users", () => {
     });
     await new AiKeysRepository(db).upsert({
       userId: ada.id,
+      provider: "anthropic",
+      maximumAvailable: true,
       encryptedKey: "encrypted",
       lastCharacters: "abcd",
       status: "active",

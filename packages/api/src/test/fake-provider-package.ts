@@ -69,7 +69,7 @@ export function fakeProviderPackage(
     usages: [fakeUsage(model("research"))],
   }));
 
-  const validateKey = vi.fn(() => Promise.resolve());
+  const validateKey = vi.fn((_role?: AiRole) => Promise.resolve());
 
   const providerPackage: ProviderPackage = {
     ...as,

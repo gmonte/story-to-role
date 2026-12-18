@@ -33,7 +33,7 @@ export async function decideFunding(
   }
 ): Promise<AiFunding> {
   const plan = await currentPlan(tx, input.userId, input.now);
-  const key = await new AiKeysRepository(tx).findByUserId(input.userId);
+  const key = await new AiKeysRepository(tx).findActive(input.userId);
   const usableKey = key?.status === "active" && planUsesKey(plan.kind);
   // Free to the user (StoryToRole's cost): their own key when they use one.
   if (input.cap <= 0) return usableKey ? "key" : "credits";

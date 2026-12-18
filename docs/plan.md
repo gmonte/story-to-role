@@ -447,15 +447,26 @@ Acceptance:
 
 - [ ] With Google as default and Anthropic assigned to one user, that user's fit check runs on Anthropic and another user's on Google, each settled with its own package's cost.
 
-### G4: The user's Gemini key and the active key
+### G4a: The user's Gemini key and the active key
 
-- The own-key section accepts a Gemini key (validated with a minimal call, plus one on the maximum level's model: refused there, the maximum level is off for that key, saying why), shows the free-tier warning when saving it, and lists one key per provider with a choice of the active key; the own-key Checkout accepts either provider.
-- One key can be removed while another stays; the last only after cancelling. A task whose active key fails offers "Finish with the other key" beside "Finish with credits"; choosing it makes that key active.
+- The own-key section lists one key per provider and accepts a Gemini key (validated with a minimal call, plus one on the maximum level's model: refused there, the maximum level is off for that key, saying why), shows the free-tier warning on Gemini, and lets the user choose the active key; the own-key Checkout accepts either provider.
+- One key can be removed while another stays; the last only after cancelling. Removing the active key hands over to the one left.
+- A key-funded task runs on the active key's provider; company research runs on the user's Anthropic key, and a failure marks the key that failed.
+
+Acceptance:
+
+- [ ] A user with both keys switches the active key and the next task runs on the other provider (owner's run).
+- [ ] With Gemini active, Research company runs on Anthropic and records it in `ai_usage` (owner's run).
+
+### G4b: Finishing on the other key, research with credits
+
+- A task whose active key fails offers "Finish with the other key" beside "Finish with credits"; choosing it makes that key active.
+- Company research for a user whose only working key is Gemini runs with credits, its estimate shown before it starts.
+- The maximum writing level is offered only when the active key allows it.
 - The privacy notice names Google and the free-tier terms.
 
 Acceptance:
 
-- [ ] A user with both keys switches the active key and the next task runs on the other provider.
 - [ ] With the active key out of credit and the other working, the stopped task finishes on the other key after confirmation, never by itself.
 
 ## Methodology for smaller models (after Gemini)

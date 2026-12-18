@@ -54,7 +54,12 @@ export class ToolRefusal extends Error {}
  * stops, nothing is charged, and the user is told why.
  */
 export class KeyUnusableError extends Error {
-  constructor(readonly reason: "out_of_credit" | "refused") {
+  constructor(
+    readonly reason: "out_of_credit" | "refused",
+    // The provider whose key it is, when known: the task marks that key,
+    // not the active one (company research runs on Anthropic's).
+    readonly provider?: AiProvider
+  ) {
     super(`The provider key is unusable: ${reason}`);
   }
 }
@@ -84,9 +89,10 @@ export type ProviderPackage = {
   models: Record<AiRole, string>;
   /**
    * A minimal call that proves the key works (a saved key is "validated
-   * with a minimal provider call"); throws KeyUnusableError when not.
+   * with a minimal provider call"), on the role's model (classification by
+   * default); throws KeyUnusableError when not.
    */
-  validateKey(): Promise<void>;
+  validateKey(role?: AiRole): Promise<void>;
   generateText(
     request: AiTextRequest
   ): Promise<{ text: string; usage: AiUsage }>;

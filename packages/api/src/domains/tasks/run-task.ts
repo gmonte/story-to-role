@@ -121,7 +121,14 @@ export async function finishTask(input: {
       ? input.error.reason
       : null;
   if (keyFailure) {
-    await new AiKeysRepository(db).setStatus(userId, keyFailure, new Date());
+    // The key that failed: research runs on the Anthropic key whatever key
+    // is active.
+    await new AiKeysRepository(db).setStatus(
+      userId,
+      keyFailure,
+      new Date(),
+      (input.error as KeyUnusableError).provider
+    );
   }
   await repository.markFailed({
     taskId,

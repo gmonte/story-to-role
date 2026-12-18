@@ -9,7 +9,11 @@ import {
 } from "@repo/api/tools/trpc";
 
 import { AiKeysService } from "./ai-keys-service";
-import { aiKeyStatusSchema, aiKeyViewSchema } from "./schemas/ai-keys";
+import {
+  aiKeyStatusSchema,
+  aiKeyViewSchema,
+  aiProviderSchema,
+} from "./schemas/ai-keys";
 
 export const aiKeysRouter = createTRPCRouter({
   get: userProcedure
@@ -17,13 +21,26 @@ export const aiKeysRouter = createTRPCRouter({
       openApiMeta(
         "ai-keys",
         "GET",
-        "/ai-keys",
-        "Returns the user's own provider key (its last characters only)"
+        "/ai-keys/active",
+        "Returns the user's active provider key (its last characters only)"
       )
     )
     .input(z.object({}))
     .output(aiKeyViewSchema.nullable())
     .query(({ ctx }) => new AiKeysService(db).get(ctx.userId)),
+
+  list: userProcedure
+    .meta(
+      openApiMeta(
+        "ai-keys",
+        "GET",
+        "/ai-keys",
+        "Lists the user's provider keys, one per provider (last characters only)"
+      )
+    )
+    .input(z.object({}))
+    .output(z.array(aiKeyViewSchema))
+    .query(({ ctx }) => new AiKeysService(db).list(ctx.userId)),
 
   save: userProcedure
     .use(rateLimited("taskStart"))
@@ -32,14 +49,37 @@ export const aiKeysRouter = createTRPCRouter({
         "ai-keys",
         "PUT",
         "/ai-keys",
-        "Validates and saves the user's own provider key"
+        "Validates and saves the user's key for a provider"
       )
     )
-    .input(z.object({ apiKey: z.string().trim().min(20).max(300) }))
-    .output(z.object({ status: aiKeyStatusSchema }))
+    .input(
+      z.object({
+        provider: aiProviderSchema,
+        apiKey: z.string().trim().min(20).max(300),
+      })
+    )
+    .output(
+      z.object({ status: aiKeyStatusSchema, maximumAvailable: z.boolean() })
+    )
     .mutation(({ ctx, input }) =>
-      new AiKeysService(db).save({ userId: ctx.userId, apiKey: input.apiKey })
+      new AiKeysService(db).save({ userId: ctx.userId, ...input })
     ),
+
+  activate: userProcedure
+    .meta(
+      openApiMeta(
+        "ai-keys",
+        "POST",
+        "/ai-keys/activate",
+        "Makes the provider's saved key the one key-funded calls run on"
+      )
+    )
+    .input(z.object({ provider: aiProviderSchema }))
+    .output(okSchema)
+    .mutation(async ({ ctx, input }) => {
+      await new AiKeysService(db).activate(ctx.userId, input.provider);
+      return ok;
+    }),
 
   recheck: userProcedure
     .use(rateLimited("taskStart"))
@@ -48,12 +88,14 @@ export const aiKeysRouter = createTRPCRouter({
         "ai-keys",
         "POST",
         "/ai-keys/recheck",
-        "Checks the saved key again after it ran out of credit or was refused"
+        "Checks a saved key again (the active one by default) after it ran out of credit or was refused"
       )
     )
-    .input(z.object({}))
+    .input(z.object({ provider: aiProviderSchema.optional() }))
     .output(z.object({ status: aiKeyStatusSchema }))
-    .mutation(({ ctx }) => new AiKeysService(db).recheck(ctx.userId)),
+    .mutation(({ ctx, input }) =>
+      new AiKeysService(db).recheck(ctx.userId, input.provider)
+    ),
 
   remove: userProcedure
     .meta(
@@ -61,13 +103,13 @@ export const aiKeysRouter = createTRPCRouter({
         "ai-keys",
         "DELETE",
         "/ai-keys",
-        "Deletes the user's own provider key"
+        "Deletes the user's key for a provider"
       )
     )
-    .input(z.object({}))
+    .input(z.object({ provider: aiProviderSchema }))
     .output(okSchema)
-    .mutation(async ({ ctx }) => {
-      await new AiKeysService(db).remove(ctx.userId);
+    .mutation(async ({ ctx, input }) => {
+      await new AiKeysService(db).remove(ctx.userId, input.provider);
       return ok;
     }),
 });

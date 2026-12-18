@@ -50,10 +50,10 @@ function anthropicKeyError(caught: unknown) {
   const error = RetryError.isInstance(caught) ? caught.lastError : caught;
   if (!APICallError.isInstance(error)) return null;
   if (error.statusCode === 401 || error.statusCode === 403) {
-    return new KeyUnusableError("refused");
+    return new KeyUnusableError("refused", "anthropic");
   }
   if (/credit balance|billing/i.test(error.responseBody ?? "")) {
-    return new KeyUnusableError("out_of_credit");
+    return new KeyUnusableError("out_of_credit", "anthropic");
   }
   return null;
 }

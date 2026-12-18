@@ -169,7 +169,10 @@ async function setup(state: Parameters<typeof fakeStripe>[0] = {}) {
   const stripe = fakeStripe(state);
   // The key check the own-key Checkout runs first (AiKeysService.store).
   const keys = {
-    store: vi.fn(async () => ({ status: "active" as const })),
+    store: vi.fn(async () => ({
+      status: "active" as const,
+      maximumAvailable: true,
+    })),
   };
   return {
     db,
@@ -237,6 +240,8 @@ describe("billing service", () => {
     const keep = () =>
       keys.upsert({
         userId: ctx.user.id,
+        provider: "anthropic",
+        maximumAvailable: true,
         encryptedKey: "encrypted",
         lastCharacters: "WXYZ",
         status: "active",
@@ -257,7 +262,7 @@ describe("billing service", () => {
     await ctx.billing.handleEvent(updated);
     state.subscription = ended;
     await ctx.billing.handleEvent(deleted);
-    expect(await keys.findByUserId(ctx.user.id)).toBeNull();
+    expect(await keys.findActive(ctx.user.id)).toBeNull();
 
     const owner = await createTestUser("owner@example.com", { credits: 0 });
     await new CreditsService(ctx.db).grantCourtesy({
@@ -271,7 +276,7 @@ describe("billing service", () => {
     await ctx.billing.handleEvent(updated);
     state.subscription = ended;
     await ctx.billing.handleEvent(deleted);
-    expect(await keys.findByUserId(ctx.user.id)).not.toBeNull();
+    expect(await keys.findActive(ctx.user.id)).not.toBeNull();
   });
 
   it("opens the own-key Checkout only with a key the provider accepts", async () => {
@@ -514,6 +519,8 @@ describe("billing service", () => {
     const keys = new AiKeysRepository(ctx.db);
     await keys.upsert({
       userId: ctx.user.id,
+      provider: "anthropic",
+      maximumAvailable: true,
       encryptedKey: "encrypted",
       lastCharacters: "WXYZ",
       status: "active",
@@ -536,7 +543,7 @@ describe("billing service", () => {
     const summary = await new CreditsService(ctx.db).summary(ctx.user.id);
     expect(summary.plan).toBe("subscription");
     expect(await ctx.spendable()).toBe(600);
-    expect(await keys.findByUserId(ctx.user.id)).toBeNull();
+    expect(await keys.findActive(ctx.user.id)).toBeNull();
     // Only an own-key subscriber switches this way.
     await expect(
       ctx.billing.switchToCredits({ userId: ctx.user.id })
@@ -587,6 +594,8 @@ describe("billing service", () => {
     const keys = new AiKeysRepository(ctx.db);
     await keys.upsert({
       userId: ctx.user.id,
+      provider: "anthropic",
+      maximumAvailable: true,
       encryptedKey: "encrypted",
       lastCharacters: "WXYZ",
       status: "active",
@@ -600,7 +609,7 @@ describe("billing service", () => {
       })
     );
 
-    expect(await keys.findByUserId(ctx.user.id)).not.toBeNull();
+    expect(await keys.findActive(ctx.user.id)).not.toBeNull();
   });
 
   it("deletes the key of an own-key Checkout that expired unpaid", async () => {
@@ -617,6 +626,8 @@ describe("billing service", () => {
     const keep = () =>
       keys.upsert({
         userId: ctx.user.id,
+        provider: "anthropic",
+        maximumAvailable: true,
         encryptedKey: "encrypted",
         lastCharacters: "WXYZ",
         status: "active",
@@ -627,12 +638,12 @@ describe("billing service", () => {
     expect(
       await ctx.billing.handleEvent(event("checkout.session.expired", expired))
     ).toEqual({ handled: true });
-    expect(await keys.findByUserId(ctx.user.id)).toBeNull();
+    expect(await keys.findActive(ctx.user.id)).toBeNull();
 
     // Reconciliation catches a lost event the same way.
     await keep();
     await ctx.billing.reconcile();
-    expect(await keys.findByUserId(ctx.user.id)).toBeNull();
+    expect(await keys.findActive(ctx.user.id)).toBeNull();
 
     // A courtesy grant still uses the key.
     const owner = await createTestUser("owner@example.com", { credits: 0 });
@@ -644,7 +655,7 @@ describe("billing service", () => {
     });
     await keep();
     await ctx.billing.handleEvent(event("checkout.session.expired", expired));
-    expect(await keys.findByUserId(ctx.user.id)).not.toBeNull();
+    expect(await keys.findActive(ctx.user.id)).not.toBeNull();
   });
 
   it("shows an annual plan's scheduled switch to monthly", async () => {

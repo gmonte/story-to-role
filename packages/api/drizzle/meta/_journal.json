@@ -260,6 +260,13 @@
       "when": 1796662470877,
       "tag": "0036_add_opening_recruiter",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797568152870,
+      "tag": "0037_ai_keys_active_and_maximum",
+      "breakpoints": true
     }
   ]
 }

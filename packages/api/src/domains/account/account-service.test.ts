@@ -119,6 +119,8 @@ async function setup() {
   });
   await new AiKeysRepository(db).upsert({
     userId: user.id,
+    provider: "anthropic",
+    maximumAvailable: true,
     encryptedKey: cipher.encrypt("sk-ant-secret-key-0000000000WXYZ"),
     lastCharacters: "WXYZ",
     status: "active",

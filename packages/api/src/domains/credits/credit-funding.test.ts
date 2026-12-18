@@ -107,6 +107,59 @@ describe("own keys and funding", () => {
     expect(row.encryptedKey).not.toContain("sk-ant");
   });
 
+  it("keeps one key per provider, the first one active until the user switches", async () => {
+    const ctx = await setup();
+    await ctx.courtesy(0);
+    await ctx.keys.save({ userId: ctx.user.id, apiKey });
+    await ctx.keys.save({
+      userId: ctx.user.id,
+      provider: "google",
+      apiKey: "AQ.gemini-test-key-0123456789abcdefGOOG",
+    });
+
+    const keys = await ctx.keys.list(ctx.user.id);
+    expect(keys.map((key) => [key.provider, key.active])).toEqual([
+      ["anthropic", true],
+      ["google", false],
+    ]);
+
+    await ctx.keys.activate(ctx.user.id, "google");
+    expect(await ctx.keys.get(ctx.user.id)).toMatchObject({
+      provider: "google",
+      lastCharacters: "GOOG",
+    });
+
+    // Removing the active key hands over to the one left.
+    await ctx.keys.remove(ctx.user.id, "google");
+    expect(await ctx.keys.get(ctx.user.id)).toMatchObject({
+      provider: "anthropic",
+      active: true,
+    });
+  });
+
+  it("saves a key its provider refuses the maximum level on, with that level off", async () => {
+    const ctx = await setup();
+    await ctx.courtesy(0);
+    ctx.fake.validateKey.mockImplementation((role) =>
+      role === "maximum"
+        ? Promise.reject(new KeyUnusableError("out_of_credit", "google"))
+        : Promise.resolve()
+    );
+
+    expect(
+      await ctx.keys.save({
+        userId: ctx.user.id,
+        provider: "google",
+        apiKey: "AQ.gemini-free-tier-0123456789abcdefFREE",
+      })
+    ).toEqual({ status: "active", maximumAvailable: false });
+    expect(await ctx.keys.get(ctx.user.id)).toMatchObject({
+      provider: "google",
+      status: "active",
+      maximumAvailable: false,
+    });
+  });
+
   it("refuses a key the provider refuses", async () => {
     const ctx = await setup();
     await ctx.courtesy(0);
@@ -130,6 +183,7 @@ describe("own keys and funding", () => {
 
     expect(await ctx.keys.save({ userId: ctx.user.id, apiKey })).toEqual({
       status: "out_of_credit",
+      maximumAvailable: true,
     });
     expect((await ctx.keys.get(ctx.user.id))?.status).toBe("out_of_credit");
     expect(await ctx.keys.recheck(ctx.user.id)).toEqual({ status: "active" });
@@ -192,9 +246,12 @@ describe("own keys and funding", () => {
     await ctx.courtesy(50);
     await ctx.keys.save({ userId: ctx.user.id, apiKey });
 
+    // Saving checks the key and the maximum level's model.
+    expect(ctx.fake.validateKey).toHaveBeenCalledTimes(2);
+
     await ctx.tasks.start({ userId: ctx.user.id, type: "analyze_opening" });
 
-    expect(ctx.fake.validateKey).toHaveBeenCalledTimes(1);
+    expect(ctx.fake.validateKey).toHaveBeenCalledTimes(2);
   });
 
   it("funds a courtesy user's tasks with their key first, reserving nothing", async () => {

@@ -349,7 +349,7 @@ export class CreditsRepository {
           aiKeysTable,
           and(
             eq(aiKeysTable.userId, usersTable.id),
-            eq(aiKeysTable.provider, "anthropic")
+            eq(aiKeysTable.active, true)
           )
         )
         .where(

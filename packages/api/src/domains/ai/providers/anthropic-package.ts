@@ -116,10 +116,10 @@ function keyError(error: unknown) {
   const type = body?.error?.type;
   const message = body?.error?.message ?? "";
   if (error.status === 401 || error.status === 403) {
-    return new KeyUnusableError("refused");
+    return new KeyUnusableError("refused", "anthropic");
   }
   if (type === "billing_error" || /credit balance/i.test(message)) {
-    return new KeyUnusableError("out_of_credit");
+    return new KeyUnusableError("out_of_credit", "anthropic");
   }
   return null;
 }
@@ -135,7 +135,7 @@ function withKeyErrors(target: ProviderPackage): ProviderPackage {
   };
   return {
     ...target,
-    validateKey: () => attempt(() => target.validateKey()),
+    validateKey: (role) => attempt(() => target.validateKey(role)),
     generateText: (request) => attempt(() => target.generateText(request)),
     generateObject: (request) => attempt(() => target.generateObject(request)),
     runAgent: (request) => attempt(() => target.runAgent(request)),
@@ -158,11 +158,11 @@ export function createAnthropicPackage({
     provider: "anthropic",
     models,
 
-    async validateKey() {
-      // One output token on the cheapest model: proves both the key and
-      // that it has credit, at a negligible cost.
+    async validateKey(role = "classification") {
+      // One output token: proves both the key and that it has credit, at a
+      // negligible cost.
       await client.messages.create({
-        model: models.classification,
+        model: models[role],
         max_tokens: 1,
         messages: [{ role: "user", content: "Hi" }],
       });

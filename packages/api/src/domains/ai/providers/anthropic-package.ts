@@ -25,7 +25,7 @@ const models: Record<AiRole, string> = {
 /** US$ per million tokens (billing spec, "Cost model"; Claude API prices). */
 export const anthropicPrices: Record<string, ModelPrice> = {
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2 },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
 };
 

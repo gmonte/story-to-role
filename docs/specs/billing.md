@@ -150,7 +150,7 @@ Examples: a R$49 subscription on a Brazilian card keeps R$46.31 (5.5% in fees); 
 
 ## Cost model (estimate)
 
-Prices from the Claude API reference, cached 2026-10-06, in USD per million tokens: Haiku 5.5 $0.10 input / $0.50 output; Sonnet 5.5 $2 / $10 (cache reads $0.20); Opus 5.5 $4 / $20 (cache reads $0.20). Cache writes cost 1.25x input.
+Prices from the Claude API reference, cached 2026-10-06, in USD per million tokens: Haiku 5.5 $0.10 input / $0.50 output; Sonnet 5.5 $2 / $10 (cache reads $0.10); Opus 5.5 $4 / $20 (cache reads $0.20). Cache writes cost 1.25x input.
 
 Token assumptions per action, to be replaced by measured usage from the first prototype (the provider adapter records usage per call):
 

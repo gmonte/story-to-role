@@ -76,6 +76,14 @@ export function useProfileLabels() {
           defaultMessage:
             "Put each competency under a level: master, use often, occasional experience, studied without professional experience, concepts I master, or concepts I know.",
         });
+      case "competencyNote":
+        return t.formatMessage(
+          {
+            defaultMessage:
+              "“{note}” reads as a note, not a competency: put it in parentheses after the name it explains, or move the names it qualifies to the level that fits them (for example, “Concepts I know”).",
+          },
+          { note: params.note ?? "" }
+        );
       case "markFormat":
         return t.formatMessage({
           defaultMessage: "Write the figure's mark the canonical way.",

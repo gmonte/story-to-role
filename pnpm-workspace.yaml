@@ -14,6 +14,7 @@ allowBuilds:
 catalogs:
   ai:
     "@ai-sdk/anthropic": 4.0.107
+    "@ai-sdk/google": 4.0.126
     "@ai-sdk/react": 4.0.183
     "@anthropic-ai/sdk": 1.12.0
     ai: 7.0.179

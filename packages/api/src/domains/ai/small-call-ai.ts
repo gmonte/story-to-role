@@ -24,11 +24,17 @@ export async function smallCallAi(
     scope: "any",
     now: new Date(),
   });
-  const { providerPackage } = await resolveAiFunding({
+  const { providerPackage, researchPackage } = await resolveAiFunding({
     db,
     userId,
     cipher,
     funding,
   });
-  return createAiClient({ db, userId, funding, providerPackage });
+  return createAiClient({
+    db,
+    userId,
+    funding,
+    providerPackage,
+    researchPackage,
+  });
 }

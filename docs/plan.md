@@ -428,13 +428,13 @@ Acceptance:
 
 ### G2: The Google package
 
-- `google-package.ts` implements the provider package on the Gemini API with the spec's models (Flash-Lite, Hydrogen, Carbon), thinking levels per role, response schemas and function calling, its key errors mapped to refused and out of credit, and the chat's language model through the AI SDK's Google provider. Their prices join the pricing table; `GEMINI_API_KEY` joins the environment (a free-tier key locally and on staging).
+- `google-package.ts` implements the provider package on the Gemini API with the spec's models (Flash-Lite, Hydrogen, Carbon), thinking levels per role, response schemas and function calling, its key errors mapped to refused and out of credit, and the chat's language model through the AI SDK's Google provider. Their prices join the pricing table; `GEMINI_API_KEY` joins the environment (a prepaid key of the owner's locally and on staging).
 - No research role: company research runs on the Anthropic package for everyone (ai-platform spec, "Provider packages"), on the user's Anthropic key or with credits after confirmation when their active key is Gemini.
 - Certification: the shared tests pass on each role's model; the landing and FAQ name the tested integrations.
 
 Acceptance:
 
-- [ ] Unit tests (mocked at the SDK boundary) cover text, structured output, a tool loop, a search with sources, a truncated answer and each key error.
+- [x] Unit tests (mocked at the SDK boundary) cover text, structured output, a tool loop, a truncated answer and each key error.
 - [ ] A manual run with a real Gemini key imports a resume, answers in the profile agent, checks a fit and generates a resume.
 - [ ] With Gemini active, Research company runs on Anthropic and records it in `ai_usage`.
 

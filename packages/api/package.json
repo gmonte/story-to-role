@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "catalog:ai",
+    "@ai-sdk/google": "catalog:ai",
     "@anthropic-ai/sdk": "catalog:ai",
     "@clerk/nextjs": "catalog:web",
     "@flags-sdk/vercel": "catalog:web",

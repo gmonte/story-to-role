@@ -36,12 +36,13 @@ export async function createTaskAi(input: {
         })
       : undefined;
   const task = await new TasksRepository(input.db).findOwner(input.taskId);
-  const { funding, providerPackage, languageModel } = await resolveAiFunding({
-    db: input.db,
-    userId: input.userId,
-    cipher,
-    funding: task?.funding ?? "credits",
-  });
+  const { funding, providerPackage, researchPackage, languageModel } =
+    await resolveAiFunding({
+      db: input.db,
+      userId: input.userId,
+      cipher,
+      funding: task?.funding ?? "credits",
+    });
 
   return {
     cipher,
@@ -56,6 +57,7 @@ export async function createTaskAi(input: {
       taskId: input.taskId,
       funding,
       providerPackage,
+      researchPackage,
       neverIncludeFilter,
     }),
   };

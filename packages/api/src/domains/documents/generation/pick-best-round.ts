@@ -1,6 +1,6 @@
 /**
- * The round a review loop keeps (resume spec, "Review rounds"): one with
- * no contradiction beats any with some; then one within the page limit
+ * The round a review loop keeps (resume spec, "Review rounds"): the one
+ * with fewer contradictions (none beats any); then one within the page limit
  * beats a longer one; then the one with fewer bullets off the method's
  * format; then the highest rating. Of equals, the latest wins:
  * it applied the review of the ones before it (a rating saturates at the
@@ -20,8 +20,10 @@ export function pickBestRound<
   const issues = (candidate: T) => candidate.formatIssues ?? 0;
   return candidates.length > 0
     ? candidates.reduce((top, candidate) => {
-        if ((candidate.contradictions === 0) !== (top.contradictions === 0))
-          return candidate.contradictions === 0 ? candidate : top;
+        if (candidate.contradictions !== top.contradictions)
+          return candidate.contradictions < top.contradictions
+            ? candidate
+            : top;
         if (fits(candidate) !== fits(top))
           return fits(candidate) ? candidate : top;
         if (issues(candidate) !== issues(top))

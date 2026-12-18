@@ -35,6 +35,14 @@ describe("picking the round to keep", () => {
     expect(pickBestRound(rounds, 2)?.name).toBe("formatted");
   });
 
+  it("prefers fewer contradictions when every round has some", () => {
+    const rounds = [
+      round("three", { contradictions: 3, rating: 9 }),
+      round("four", { contradictions: 4 }),
+    ];
+    expect(pickBestRound(rounds, 2)?.name).toBe("three");
+  });
+
   it("still puts no contradiction and the page limit first", () => {
     const rounds = [
       round("clean but long", { pages: 3 }),

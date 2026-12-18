@@ -48,6 +48,7 @@ import {
   LetterStoryPicker,
   useLetterStories,
 } from "./letter-story-picker";
+import { useWritingLevels } from "../hooks/use-writing-levels";
 
 const languages: OutputLanguage[] = ["en-US", "pt-BR"];
 const tones: Tone[] = ["your_style", "formal", "direct", "warm", "technical"];
@@ -233,6 +234,7 @@ function LetterForm({
   const [chosenResume, setChosenResume] = useState<string | null>(null);
   const [tone, setTone] = useState(defaultTone);
   const [writingLevel, setWritingLevel] = useState<WritingLevel>("standard");
+  const writingLevels = useWritingLevels();
   // Mounted when the dialog opens: the settings start from the defaults.
   const documentSettings = useDocumentSettings(true);
   const stories = useLetterStories(openingId);
@@ -366,7 +368,7 @@ function LetterForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(["standard", "maximum"] as const).map((option) => (
+                {writingLevels.map((option) => (
                   <SelectItem key={option} value={option}>
                     {labels.writingLevel(option)}
                   </SelectItem>

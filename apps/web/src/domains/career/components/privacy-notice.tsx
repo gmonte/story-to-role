@@ -30,7 +30,7 @@ export function PrivacyNotice() {
     }),
     t.formatMessage({
       defaultMessage:
-        "To propose and review content, the passages needed are sent to our AI provider. Providers don't train models on this data.",
+        "To propose and review content, the passages needed are sent to the AI provider (Anthropic or Google), under its terms. On paid API use, neither uses this data to improve its models; a Gemini key of your own on Google's free tier follows Google's free-tier terms, under which Google may use it.",
     }),
     t.formatMessage({
       defaultMessage:

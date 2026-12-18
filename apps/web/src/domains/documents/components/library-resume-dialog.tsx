@@ -43,6 +43,7 @@ import { useDocumentLabels } from "../hooks/use-document-labels";
 import { useDocumentSettings } from "../hooks/use-document-settings";
 import { useRefreshDocuments } from "../hooks/use-opening-documents";
 import { DocumentSettings, PublishProfileNotice } from "./document-settings";
+import { useWritingLevels } from "../hooks/use-writing-levels";
 
 const languages: OutputLanguage[] = ["en-US", "pt-BR"];
 const tones: Tone[] = ["your_style", "formal", "direct", "warm", "technical"];
@@ -107,6 +108,7 @@ function LibraryResumeForm({
   );
   const [reviewDepth, setReviewDepth] = useState<ReviewDepth>("quick");
   const [writingLevel, setWritingLevel] = useState<WritingLevel>("standard");
+  const writingLevels = useWritingLevels();
   const [tone, setTone] = useState<Tone>(defaultTone);
   // Mounted while the dialog is open: its defaults are read each time.
   const documentSettings = useDocumentSettings(true);
@@ -203,7 +205,7 @@ function LibraryResumeForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(["standard", "maximum"] as const).map((option) => (
+              {writingLevels.map((option) => (
                 <SelectItem key={option} value={option}>
                   {labels.writingLevel(option)}
                 </SelectItem>

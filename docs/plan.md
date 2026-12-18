@@ -467,7 +467,9 @@ Acceptance:
 
 Acceptance:
 
-- [ ] With the active key out of credit and the other working, the stopped task finishes on the other key after confirmation, never by itself.
+- [x] With the active key out of credit and the other working, Plan and credits and the credit meter offer “Finish with the other key”, which makes it active for the next task; nothing switches by itself (`credit-funding.test.ts`).
+- [x] Company research for a user whose only key is Gemini asks for stored credits and runs on them after the OK; with an Anthropic key saved, the keys pay.
+- [x] The maximum level is hidden and refused on a key without its model.
 
 ## Methodology for smaller models (after Gemini)
 

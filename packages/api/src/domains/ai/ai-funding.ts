@@ -53,9 +53,9 @@ function onKey(
 /**
  * Research for a provider without it runs on Anthropic (ai-platform spec,
  * "Provider packages"): on StoryToRole's key when StoryToRole pays, on the
- * user's Anthropic key when their own key pays. A user with no working
- * Anthropic key can't research on their key yet; credits for it come
- * with "Finish with the other key" (slice G4b).
+ * user's Anthropic key when their own key pays. Without a working one,
+ * research is funded with credits when it starts (decideFunding), so it
+ * never reaches here on a key.
  */
 async function anthropicResearch(
   input: FundingInput

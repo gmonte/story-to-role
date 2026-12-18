@@ -1,5 +1,6 @@
 import type { AiFunding } from "@repo/api/domains/ai/ai-funding";
 import { AiKeysRepository } from "@repo/api/domains/ai/ai-keys-repository";
+import { providerDefinition } from "@repo/api/domains/ai/providers/providers";
 import type { DbClient } from "@repo/api/tools/db-client";
 
 import { ensureMonthlyCredits, spendableTotal } from "./credit-ledger";
@@ -30,11 +31,24 @@ export async function decideFunding(
     now: Date;
     // Credits the action may not touch (the credit reserve).
     keep?: number;
+    // Company research: it runs on Anthropic, so a key without research
+    // (Gemini) pays for it only through the user's Anthropic key.
+    research?: boolean;
   }
 ): Promise<AiFunding> {
   const plan = await currentPlan(tx, input.userId, input.now);
-  const key = await new AiKeysRepository(tx).findActive(input.userId);
-  const usableKey = key?.status === "active" && planUsesKey(plan.kind);
+  const keys = new AiKeysRepository(tx);
+  const key = await keys.findActive(input.userId);
+  const researchKey =
+    !input.research || !key || providerDefinition(key.provider).research
+      ? key
+      : await keys.findByProvider(input.userId, "anthropic");
+  // Without one, research is paid with credits (ai-platform spec,
+  // "Provider packages"), after confirmation like any stored credits.
+  const usableKey =
+    key?.status === "active" &&
+    researchKey?.status === "active" &&
+    planUsesKey(plan.kind);
   // Free to the user (StoryToRole's cost): their own key when they use one.
   if (input.cap <= 0) return usableKey ? "key" : "credits";
   if (plan.kind === "free" || plan.kind === "subscription") return "credits";

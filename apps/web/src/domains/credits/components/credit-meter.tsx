@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Coins,
   Package,
+  KeyRound,
   ReceiptText,
   RefreshCw,
   Unlock,
@@ -28,6 +29,7 @@ import { Skeleton } from "@repo/web/components/ui/skeleton";
 
 import { useRecheckKey } from "~/domains/billing/hooks/use-recheck-key";
 
+import { useFinishWithOtherKey } from "../hooks/use-finish-with-other-key";
 import { useCredits } from "../hooks/use-credits";
 import { useUsageStatement } from "../hooks/use-usage-statement";
 
@@ -39,6 +41,7 @@ export function CreditMeter() {
   const t = useTranslation();
   const { data } = useCredits();
   const recheckKey = useRecheckKey();
+  const finishWithOtherKey = useFinishWithOtherKey();
   // The statement loads with the button, not when the menu opens.
   useUsageStatement();
   // Its row, held while the balance loads, so the footer doesn't shift.
@@ -228,6 +231,27 @@ export function CreditMeter() {
           >
             <RefreshCw />
             {t.formatMessage({ defaultMessage: "Check my key again" })}
+          </DropdownMenuItem>
+        )}
+        {data.key && data.key.status !== "active" && data.key.otherKey && (
+          <DropdownMenuItem
+            disabled={finishWithOtherKey.isPending}
+            onSelect={() =>
+              finishWithOtherKey.mutate({
+                provider: data.key!.otherKey!.provider,
+              })
+            }
+          >
+            <KeyRound />
+            {t.formatMessage(
+              { defaultMessage: "Finish with my {provider} key" },
+              {
+                provider:
+                  data.key.otherKey.provider === "google"
+                    ? "Gemini"
+                    : "Anthropic",
+              }
+            )}
           </DropdownMenuItem>
         )}
         {data.storedLocked > 0 && (

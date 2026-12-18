@@ -37,7 +37,7 @@ export async function LandingPrivacy({ locale }: { locale: Locale }) {
       title: t.formatMessage({ defaultMessage: "Never used for training" }),
       text: t.formatMessage({
         defaultMessage:
-          "The AI providers we use don't train models on API data, and we have no recruiter product or ad network.",
+          "The AI providers we use (Anthropic and Google) don't train models on paid API data, and we have no recruiter product or ad network.",
       }),
     },
     {

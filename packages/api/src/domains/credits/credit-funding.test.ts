@@ -162,6 +162,80 @@ describe("own keys and funding", () => {
     });
   });
 
+  it("pays for company research with credits when the active key has no research", async () => {
+    const ctx = await setup();
+    await ctx.courtesy("own_key");
+    await grantCredits(ctx.db, {
+      userId: ctx.user.id,
+      source: "pack",
+      amount: 300,
+      origin: "pack:cs_research",
+      expiresAt: null,
+    });
+    await ctx.keys.save({
+      userId: ctx.user.id,
+      provider: "google",
+      apiKey: "AQ.gemini-test-key-0123456789abcdefGOOG",
+    });
+    const research = () =>
+      ctx.tasks.start({ userId: ctx.user.id, type: "research_company" });
+
+    // Gemini can't research: stored credits, after the user's OK.
+    await expect(research()).rejects.toMatchObject({
+      code: "PAYMENT_REQUIRED",
+    });
+    await ctx.credits.confirmStoredCredits(ctx.user.id);
+    expect(await ctx.funding((await research()).task.id)).toBe("credits");
+
+    // With an Anthropic key saved, the user's keys pay for it.
+    await ctx.keys.save({ userId: ctx.user.id, apiKey });
+    expect(await ctx.funding((await research()).task.id)).toBe("key");
+  });
+
+  it("refuses the maximum level on a key without its model, and offers the other key", async () => {
+    const ctx = await setup();
+    await ctx.courtesy("own_key");
+    ctx.fake.validateKey.mockImplementation((role) =>
+      role === "maximum"
+        ? Promise.reject(new KeyUnusableError("out_of_credit", "google"))
+        : Promise.resolve()
+    );
+    await ctx.keys.save({
+      userId: ctx.user.id,
+      provider: "google",
+      apiKey: "AQ.gemini-free-tier-0123456789abcdefFREE",
+    });
+
+    await expect(
+      ctx.tasks.start({
+        userId: ctx.user.id,
+        type: "generate_document",
+        hints: { maximum: true },
+      })
+    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    const summary = await ctx.credits.summary(ctx.user.id);
+    expect(summary.key).toMatchObject({
+      provider: "google",
+      maximumAvailable: false,
+      otherKey: null,
+    });
+
+    // A working Anthropic key saved beside it is the one to finish with
+    // when the active key stops.
+    ctx.fake.validateKey.mockImplementation(() => Promise.resolve());
+    await ctx.keys.save({ userId: ctx.user.id, apiKey });
+    await new AiKeysRepository(ctx.db).setStatus(
+      ctx.user.id,
+      "out_of_credit",
+      new Date(),
+      "google"
+    );
+    expect((await ctx.credits.summary(ctx.user.id)).key).toMatchObject({
+      status: "out_of_credit",
+      otherKey: { provider: "anthropic" },
+    });
+  });
+
   it("refuses a key the provider refuses", async () => {
     const ctx = await setup();
     await ctx.courtesy("own_key");
